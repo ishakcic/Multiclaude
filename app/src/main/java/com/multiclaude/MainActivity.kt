@@ -860,6 +860,11 @@ class MainActivity : ComponentActivity() {
             finishSave(safe, "text/markdown", content.toByteArray())
         }
 
+        @JavascriptInterface fun saveFile(filename: String, mime: String, content: String) = runOnUiThread {
+            val safe = filename.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "MultiClaude-export.txt" }
+            finishSave(safe, mime.ifBlank { "text/plain" }, content.toByteArray())
+        }
+
         @JavascriptInterface fun findInPage(id: Int, query: String) = runOnUiThread {
             val w = sessions[id] ?: return@runOnUiThread
             if (query.isBlank()) w.clearMatches() else w.findAllAsync(query)
@@ -917,6 +922,13 @@ class MainActivity : ComponentActivity() {
         }
 
         // ---- Paylaşım ----
+        @JavascriptInterface fun deliverShareUnified() = runOnUiThread {
+            val t = shareText ?: ""
+            shareText = null
+            shareUri = null
+            dash.evaluateJavascript("window.onNativeShareToUnified && window.onNativeShareToUnified(${JSONObject.quote(t)})", null)
+        }
+
         @JavascriptInterface fun deliverShare(slotId: Int) = runOnUiThread {
             val t = shareText
             val u = shareUri
@@ -1217,6 +1229,8 @@ function toMd(n){
   if(tag==='P'||tag==='DIV'){return c?(c+'\n\n'):'';}
   if(tag==='BR'){return '\n';}
   if(tag==='LI'){return '- '+c.trim()+'\n';}
+  if(tag==='TR'){var cells=[];for(var j=0;j<n.children.length;j++)cells.push((n.children[j].innerText||'').replace(/\n+/g,' ').trim());return '| '+cells.join(' | ')+' |\n';}
+  if(tag==='TABLE'){return '\n'+c+'\n';}
   if(tag==='H1')return '# '+c.trim()+'\n\n';
   if(tag==='H2')return '## '+c.trim()+'\n\n';
   if(tag==='H3')return '### '+c.trim()+'\n\n';

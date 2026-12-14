@@ -34,7 +34,7 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
-/** Başka uygulamaların üstünde sürüklenebilir küçük Claude penceresi. */
+/** Başka uygulamaların üstünde sürüklenebilir, hesap değiştirebilen küçük Claude penceresi. */
 class FloatingService : Service() {
     private var wm: WindowManager? = null
     private var root: LinearLayout? = null
@@ -52,9 +52,33 @@ class FloatingService : Service() {
         startFg()
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         val slot = intent?.getIntExtra("slot", 1) ?: 1
-        val label = intent?.getStringExtra("label") ?: "MultiClaude"
+        val label = intent?.getStringExtra("label") ?: slotLabel(slot)
         show(slot, label)
         return START_NOT_STICKY
+    }
+
+    private fun slotLabel(slot: Int): String {
+        val arr = SlotState.array(this)
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optInt("id", i + 1) == slot) {
+                return o.optString("code", "S%02d".format(slot)) + " • " + o.optString("name", "Hesap $slot")
+            }
+        }
+        return "S%02d • Hesap $slot".format(slot)
+    }
+
+    private fun stepSlot(delta: Int) {
+        val arr = SlotState.array(this)
+        val ids = ArrayList<Int>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            ids.add(o.optInt("id", i + 1))
+        }
+        if (ids.isEmpty()) return
+        val idx = ids.indexOf(currentSlot).let { if (it < 0) 0 else it }
+        val nextId = ids[(idx + delta + ids.size) % ids.size]
+        show(nextId, slotLabel(nextId))
     }
 
     private fun startFg() {
@@ -86,6 +110,8 @@ class FloatingService : Service() {
             if (collapsed) toggleCollapse()
             return
         }
+        val prevX = params?.x ?: dp(16)
+        val prevY = params?.y ?: dp(80)
         hide()
         currentSlot = slot
         val ctx = ContextThemeWrapper(applicationContext, R.style.AppTheme)
@@ -132,8 +158,8 @@ class FloatingService : Service() {
         fun btn(t: String, onClick: () -> Unit) = TextView(ctx).apply {
             text = t
             setTextColor(Color.WHITE)
-            textSize = 16f
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            textSize = 15f
+            setPadding(dp(9), dp(4), dp(9), dp(4))
             setOnClickListener { onClick() }
         }
 
@@ -141,19 +167,22 @@ class FloatingService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(0xFF1C1C19.toInt())
-            setPadding(dp(10), dp(6), dp(4), dp(6))
+            setPadding(dp(8), dp(6), dp(4), dp(6))
         }
+        header.addView(btn("◀") { stepSlot(-1) })
         val tv = TextView(ctx).apply {
             text = label
             setTextColor(Color.WHITE)
-            textSize = 13f
+            textSize = 12.5f
+            maxLines = 1
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         titleView = tv
         header.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(btn("▶") { stepSlot(1) })
         header.addView(btn("▢") { toggleCollapse() })
         header.addView(btn("⇔") { cycleSize() })
-        header.addView(btn("⤢") { openApp(slot) })
+        header.addView(btn("⤢") { openApp(currentSlot) })
         header.addView(btn("✕") { stopSelf() })
 
         val r = LinearLayout(ctx).apply {
@@ -176,8 +205,8 @@ class FloatingService : Service() {
             type, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(16)
-            y = dp(80)
+            x = prevX
+            y = prevY
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         params = p

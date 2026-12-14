@@ -90,11 +90,13 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .md p{margin:0 0 8px}.md p:last-child{margin-bottom:0}
 .md ul{margin:4px 0 8px;padding-left:18px}.md li{margin:2px 0}
 .md code{background:rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;font-family:ui-monospace,monospace;font-size:11.5px;color:#fde68a}
+.md table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11.5px}
+.md td,.md th{border:1px solid var(--line);padding:5px 7px;text-align:left}
 .code-wrap{margin:8px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#090908}
 .code-head{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#181815;border-bottom:1px solid var(--line);font-size:10px;color:var(--mute);font-family:ui-monospace,monospace}
 .code-wrap pre{margin:0;padding:10px;overflow-x:auto;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.45;color:#e5e7eb}
 .u-input-bar{padding:8px 12px 10px;border-top:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;gap:6px}
-.u-textarea{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13px;color:#fff;outline:none;resize:none;max-height:110px;min-height:40px}
+.u-textarea{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13px;color:#fff;outline:none;resize:none;max-height:120px;min-height:40px;line-height:1.35}
 
 /* Modals & Inputs */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:14px}
@@ -220,28 +222,30 @@ button{cursor:pointer;background:none;border:0;padding:0}
   <div id="unified" class="hidden">
     <div class="flex items-center gap-15 shrink-0" style="padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2)">
       <button onclick="closeUnified()" class="fs-btn tap">‹ Geri</button>
-      <div class="flex-1 min-w-0">
-        <div class="ebold truncate" style="font-size:13px;color:#fff">Birleşik Sıralı Sohbet</div>
+      <button onclick="openUnifiedThreads()" class="flex-1 min-w-0 text-left tap" style="padding:2px 4px">
+        <div id="u-thread-title" class="ebold truncate" style="font-size:13px;color:#fff">Birleşik Sohbet ▾</div>
         <div id="u-status-line" class="mono truncate" style="font-size:10px;color:var(--em)">Hazır</div>
-      </div>
-      <select id="u-mode" onchange="setUnifiedMode(this.value)" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:10.5px;font-weight:700">
-        <option value="rr">Sıralı (1→N)</option>
-        <option value="smart">En Az Kullanılan</option>
-        <option value="pin">Sabit Hesap</option>
+      </button>
+      <select id="u-mode" onchange="setUnifiedMode(this.value)" class="inp inp-card" style="width:auto;padding:5px 7px;font-size:10px;font-weight:700">
+        <option value="rr">Sıralı</option>
+        <option value="smart">En Az</option>
+        <option value="pin">Sabit</option>
       </select>
-      <button onclick="unifiedNewChat()" class="fs-btn tap" title="Yeni Sohbet">+ Yeni</button>
+      <button onclick="openUnifiedSys()" class="fs-btn tap" title="Sistem Talimatı">⚙</button>
+      <button onclick="unifiedNewChat()" class="fs-btn tap" title="Yeni Sohbet">+</button>
       <button onclick="unifiedExport()" class="fs-btn tap" title="Dışa Aktar">⤓</button>
     </div>
 
     <div id="u-queue" class="u-queue nos shrink-0"></div>
-
     <div id="u-feed" class="u-feed nos"></div>
 
     <div class="u-input-bar shrink-0">
       <div id="u-prompts" class="flex gap-15 over-x nos"></div>
-      <div class="flex items-center gap-2">
-        <textarea id="u-in" rows="1" placeholder="Mesaj yaz… sıradaki müsait hesap yanıtlar" class="u-textarea" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();unifiedSubmit()}"></textarea>
-        <button id="u-send-btn" onclick="unifiedSubmit()" class="tap ebold shrink-0" style="padding:10px 14px;border-radius:14px;background:var(--em);color:#06281c;font-size:12px">Gönder</button>
+      <div class="flex items-center gap-15">
+        <input id="u-file" type="file" class="hidden" accept=".txt,.md,.json,.csv,.js,.ts,.kt,.java,.py,.html,.css,.xml,.yml,.yaml,.sh,.sql" onchange="attachUnifiedFile(this)">
+        <button onclick="$('u-file').click()" class="fs-btn tap" style="padding:9px 10px" title="Metin/Kod Dosyası Ekle">📎</button>
+        <textarea id="u-in" rows="1" placeholder="Mesaj yaz… sıradaki müsait hesap yanıtlar" class="u-textarea" oninput="autoGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();unifiedSubmit()}"></textarea>
+        <button id="u-send-btn" onclick="unifiedSubmit()" class="tap ebold shrink-0" style="padding:10px 13px;border-radius:14px;background:var(--em);color:#06281c;font-size:12px">Gönder</button>
       </div>
     </div>
   </div>
@@ -254,6 +258,33 @@ button{cursor:pointer;background:none;border:0;padding:0}
   </div>
 
   <!-- MODALLAR -->
+  <div id="uthreads-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(52,211,153,.45)">
+      <div class="flex justify-between items-center">
+        <h3 class="ebold" style="margin:0;font-size:14px">Sohbet Geçmişi</h3>
+        <div class="flex gap-15">
+          <button onclick="unifiedNewChat();closeModal('uthreads-modal')" class="tap bold" style="padding:4px 10px;border-radius:8px;background:var(--em);color:#06281c;font-size:10.5px">+ Yeni</button>
+          <button onclick="closeModal('uthreads-modal')" style="color:var(--mute);padding:4px 8px">✕</button>
+        </div>
+      </div>
+      <input id="uthread-q" placeholder="Konuşmalarda ara…" oninput="renderUnifiedThreads()" class="inp">
+      <div id="uthreads-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <div id="usys-modal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Sohbet Sistem Talimatı &amp; Havuz</h3><button onclick="closeModal('usys-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div style="font-size:11px;color:var(--mute)">Bu konuşmadaki tüm mesajlara otomatik eklenecek talimat (isteğe bağlı):</div>
+      <textarea id="usys-text" rows="3" placeholder="Örn: Yanıtları kısa, Türkçe ve teknik ver." class="inp"></textarea>
+      <label class="set-row">
+        <span style="font-size:11.5px"><b>Etiket Havuzu Filtresi</b></span>
+        <select id="usys-tag" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:11px"></select>
+      </label>
+      <button onclick="saveUnifiedSys()" class="btn-full tap" style="background:var(--em);color:#06281c">Uygula</button>
+    </div>
+  </div>
+
   <div id="parser-modal" class="modal-bg hidden">
     <div class="modal-box" style="border-color:rgba(251,191,36,.4)">
       <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Metinden Saat Algıla</h3><button onclick="closeModal('parser-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
@@ -291,9 +322,10 @@ button{cursor:pointer;background:none;border:0;padding:0}
   </div>
 
   <div id="history-modal" class="modal-bg hidden">
-    <div class="modal-box" style="border-color:rgba(251,191,36,.4)">
-      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Özet &amp; Geçmiş</h3><button onclick="closeModal('history-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+    <div class="modal-box nos" style="border-color:rgba(251,191,36,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Analitik &amp; Geçmiş</h3><button onclick="closeModal('history-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
       <div id="summary" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
+      <div id="health-stats" style="display:flex;flex-direction:column;gap:4px;font-size:10.5px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
       <div id="history-list" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px"></div>
     </div>
   </div>
@@ -387,7 +419,10 @@ button{cursor:pointer;background:none;border:0;padding:0}
       </div>
       <div class="set-box">
         <b style="font-size:12px">Yedek</b>
-        <button onclick="backupCopy()" class="btn-full tap" style="background:rgba(255,255,255,.06);color:#fff;font-size:11px">Yedeği panoya kopyala</button>
+        <div class="flex gap-15">
+          <button onclick="backupCopy()" class="tap bold" style="flex:1;padding:9px;border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font-size:11px">Panoya kopyala</button>
+          <button onclick="backupFile()" class="tap bold" style="flex:1;padding:9px;border-radius:10px;background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.4);color:var(--em);font-size:11px">.json Kaydet</button>
+        </div>
         <textarea id="set-restore" rows="2" placeholder="Yedek metnini buraya yapıştır" class="inp inp-card"></textarea>
         <button onclick="restoreBackup()" class="btn-full tap" style="background:var(--acc);color:#fff;font-size:11px">Yedekten yükle</button>
       </div>
@@ -399,7 +434,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
       <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Menü</h3><button onclick="closeModal('menu-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
       <div class="grid2">
         <button onclick="closeModal('menu-modal');openUnified()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid rgba(52,211,153,.4);font-size:12px;color:var(--em)">💬 Sıralı Sohbet</button>
-        <button onclick="closeModal('menu-modal');openModal('history-modal');renderHistory()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--amb)">📊 Özet &amp; Geçmiş</button>
+        <button onclick="closeModal('menu-modal');openModal('history-modal');renderHistory()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--amb)">📊 Analitik &amp; Geçmiş</button>
         <button onclick="openFiles()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--em)">📁 İndirilenler</button>
         <button onclick="openTerm()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--sky)">⌨ Terminal</button>
       </div>
@@ -424,6 +459,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
     <div class="modal-box nos" style="border-color:rgba(217,119,87,.4)">
       <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Hangi hesaba gönderilsin?</h3><button onclick="closeModal('share-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
       <div id="share-prev" style="font-size:10.5px;color:var(--mute);padding:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;max-height:96px;overflow-y:auto"></div>
+      <button onclick="shareToUnified()" class="btn-full tap" style="background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.45);color:var(--em)">💬 Birleşik Sıralı Sohbete Gönder</button>
       <div id="share-list" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
@@ -472,14 +508,16 @@ const DEFAULT_PROMPTS = [
   { label: 'Hata Ayıkla', text: 'Bu hatanın kök nedenini bul ve düzeltilmiş kodu ver:\n' },
   { label: 'Devam Et', text: 'Kaldığımız yerden devam et, eksik kalan kısmı tamamla.' }
 ];
-const mk = i => ({ id: i, code: 'S' + pad(i), name: 'Hesap ' + i, tag: 'Genel', color: COLORS[(i - 1) % 8], icon: '', resetAt: 0, lastUsed: 0, unlockedFx: false, inPool: true });
+const mk = i => ({ id: i, code: 'S' + pad(i), name: 'Hesap ' + i, tag: 'Genel', color: COLORS[(i - 1) % 8], icon: '', resetAt: 0, lastUsed: 0, unlockedFx: false, inPool: true, stats: { sent: 0, limits: 0, errors: 0 } });
+const mkThread = (title) => ({ id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title: title || 'Yeni Konuşma', msgs: [], slotSeen: {}, sysPrompt: '', updatedAt: Date.now() });
 
 function defaults() {
+  const th = mkThread('Genel Sohbet');
   return {
     slots: [1,2,3,4,5,6].map(mk),
     history: [], recent: [], days: {}, filter: '',
     prompts: DEFAULT_PROMPTS,
-    unified: { mode: 'rr', rrIdx: 0, pinId: 1, msgs: [], slotSeen: {} }
+    unified: { mode: 'rr', rrIdx: 0, pinId: 1, tagFilter: '', activeId: th.id, threads: [th] }
   };
 }
 
@@ -491,13 +529,25 @@ if (!S.slots || S.slots.length < 1) S = defaults();
 S.slots.forEach(x => {
   if (!x.color) x.color = COLORS[(x.id - 1) % 8];
   if (x.inPool === undefined) x.inPool = true;
+  if (!x.stats) x.stats = { sent: 0, limits: 0, errors: 0 };
 });
 S.days = S.days || {}; S.filter = S.filter || '';
 S.prompts = Array.isArray(S.prompts) && S.prompts.length ? S.prompts : DEFAULT_PROMPTS;
-S.unified = S.unified || { mode: 'rr', rrIdx: 0, pinId: S.slots[0].id, msgs: [], slotSeen: {} };
-S.unified.msgs = S.unified.msgs || [];
-S.unified.slotSeen = S.unified.slotSeen || {};
+if (!S.unified) S.unified = { mode: 'rr', rrIdx: 0, pinId: S.slots[0].id, tagFilter: '', threads: [] };
+if (!Array.isArray(S.unified.threads) || !S.unified.threads.length) {
+  const th = mkThread('Genel Sohbet');
+  if (Array.isArray(S.unified.msgs) && S.unified.msgs.length) {
+    th.msgs = S.unified.msgs;
+    th.slotSeen = S.unified.slotSeen || {};
+  }
+  S.unified.threads = [th];
+  S.unified.activeId = th.id;
+}
+if (!S.unified.activeId || !S.unified.threads.some(t => t.id === S.unified.activeId)) {
+  S.unified.activeId = S.unified.threads[0].id;
+}
 
+const activeThread = () => S.unified.threads.find(t => t.id === S.unified.activeId) || S.unified.threads[0];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} publish(); };
 function publish() {
   if (NA) {
@@ -538,6 +588,8 @@ function bumpFor(id) {
   const s = slot(id); if (!s) return;
   if (s.cntDay !== today()) { s.cntDay = today(); s.cnt = 0; }
   s.cnt++;
+  s.stats = s.stats || { sent: 0, limits: 0, errors: 0 };
+  s.stats.sent++;
   const d = today(); S.days[d] = S.days[d] || {}; S.days[d][s.id] = (S.days[d][s.id] || 0) + 1;
   const ks = Object.keys(S.days).sort((a, b) => new Date(a) - new Date(b));
   while (ks.length > 35) delete S.days[ks.shift()];
@@ -549,6 +601,8 @@ function bump() { if (!fsId) return; bumpFor(fsId); renderFS(); renderGrid(); }
 function setLimit(id, epoch, note) {
   const s = slot(id); if (!s) return;
   s.resetAt = epoch;
+  s.stats = s.stats || { sent: 0, limits: 0, errors: 0 };
+  s.stats.limits++;
   S.history.unshift({ code: s.code, name: s.name, reset: clockOf(epoch), at: clockOf(Date.now()), note });
   S.history = S.history.slice(0, 30);
   if (NA) NA.schedule(id, epoch, s.code + ' • ' + s.name + ' aktif!', clockOf(epoch) + ' yenileme saati geldi.');
@@ -591,7 +645,7 @@ function renderRouter() {
   }
   const uNext = pickUnifiedSlot();
   $('unified-sub').textContent = uNext
-    ? 'Sıradaki: ' + uNext.code + ' • ' + uNext.name + ' (' + S.slots.filter(x => x.inPool !== false && !isLimited(x)).length + ' hesap hazır)'
+    ? 'Sıradaki: ' + uNext.code + ' • ' + uNext.name + ' (' + unifiedPool().length + ' hesap hazır)'
     : 'Tüm havuz hesapları limitli';
 }
 function launchBest() { openFS(pickBest().s.id); }
@@ -603,7 +657,7 @@ function renderGrid() {
     const badge = lim ? '<span class="pill-lim">Limitli</span>' : '<span class="pill-ok">Müsait</span>';
     return `<div onclick="openFS(${s.id})" style="border-top:3px solid ${s.color}" class="slot-card tap ${lim ? 'lim' : ''} ${s.unlockedFx ? 'unlocked' : ''}">
       <div class="flex items-center justify-between" style="margin-bottom:4px">
-        <span class="mono ebold" style="font-size:10px">${s.code}${s.inPool === false ? ' <span style="color:var(--mute)">(havuz dışı)</span>' : ''}</span>
+        <span class="mono ebold" style="font-size:10px">${s.code}${s.inPool === false ? ' <span style="color:var(--mute)">(dışı)</span>' : ''}</span>
         ${unread(s.id) ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--acc);color:#fff">🔔 ${unread(s.id)}</span>` : ''}
         ${badge}
       </div>
@@ -726,15 +780,22 @@ function doHandoff(cur, to, ctx) {
 }
 
 // ============================================================
-// BİRLEŞİK SIRALI SOHBET (UNIFIED SEQUENTIAL CHAT)
+// BİRLEŞİK SIRALI SOHBET (UNIFIED SEQUENTIAL CHAT v2.5)
 // ============================================================
 let uBusyId = 0;
 let uPendingPrompt = '';
 let uTriedSlots = new Set();
 
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(120, Math.max(40, el.scrollHeight)) + 'px';
+}
+
 function unifiedPool() {
-  const p = S.slots.filter(s => s.inPool !== false && !isLimited(s));
-  return p.length ? p : S.slots.filter(s => !isLimited(s));
+  const tf = S.unified.tagFilter || '';
+  const p = S.slots.filter(s => s.inPool !== false && !isLimited(s) && (!tf || s.tag === tf));
+  if (p.length) return p;
+  return S.slots.filter(s => !isLimited(s) && (!tf || s.tag === tf));
 }
 
 function pickUnifiedSlot(excludeSet) {
@@ -748,7 +809,6 @@ function pickUnifiedSlot(excludeSet) {
   if (mode === 'smart') {
     return [...pool].sort((a, b) => (cnt(a) - cnt(b)) || (a.lastUsed - b.lastUsed))[0];
   }
-  // Sıralı (Round-Robin): S.unified.rrIdx sırasından sonraki ilk müsait
   const all = S.slots;
   const start = (S.unified.rrIdx || 0) % all.length;
   for (let offset = 0; offset < all.length; offset++) {
@@ -767,12 +827,18 @@ function openUnified() {
   if (fsId) closeFS();
   $('u-mode').value = S.unified.mode || 'rr';
   $('unified').classList.remove('hidden');
+  renderUnifiedHeader();
   renderUnifiedQueue();
   renderUnifiedPrompts();
   renderUnifiedFeed();
 }
 function closeUnified() { $('unified').classList.add('hidden'); renderAll(); }
 window.onNativeOpenUnified = openUnified;
+
+function renderUnifiedHeader() {
+  const th = activeThread();
+  $('u-thread-title').textContent = (th ? th.title : 'Birleşik Sohbet') + ' ▾';
+}
 
 function setUnifiedMode(m) {
   S.unified.mode = m; save(); renderUnifiedQueue();
@@ -786,21 +852,41 @@ function insertUnifiedPrompt(i) {
   const p = S.prompts[i]; if (!p) return;
   const inp = $('u-in');
   inp.value = p.text + inp.value;
+  autoGrow(inp);
   inp.focus();
+}
+
+function attachUnifiedFile(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (f.size > 120000) return toast('Dosya çok büyük (maks 120 KB)');
+  const rd = new FileReader();
+  rd.onload = () => {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const block = `\n\`\`\`${ext}\n// Dosya: ${f.name}\n${String(rd.result).slice(0, 12000)}\n\`\`\`\n`;
+    const inp = $('u-in');
+    inp.value = (inp.value ? inp.value + '\n' : '') + block;
+    autoGrow(inp);
+    toast(f.name + ' eklendi');
+  };
+  rd.readAsText(f);
 }
 
 function renderUnifiedQueue() {
   const next = pickUnifiedSlot();
-  $('u-queue').innerHTML = S.slots.map(s => {
-    const lim = isLimited(s);
-    const off = s.inPool === false;
-    const isNext = next && next.id === s.id;
-    return `<button onclick="tapQueueSlot(${s.id})" class="u-slot tap ${isNext ? 'next' : ''} ${off ? 'off' : ''}">
-      <span class="dot ${lim ? 'dot-lim' : 'dot-ok'}"></span>
-      <span class="mono">${s.code}</span>
-      ${isNext ? '<span style="color:var(--em)">● Sıradaki</span>' : (lim ? `<span style="color:var(--rose)">${clockOf(s.resetAt)}</span>` : '')}
-    </button>`;
-  }).join('');
+  const tf = S.unified.tagFilter || '';
+  $('u-queue').innerHTML = (tf ? `<span class="chip active" onclick="S.unified.tagFilter='';save();renderUnifiedQueue()">🏷 ${esc(tf)} ✕</span>` : '') +
+    S.slots.map(s => {
+      const lim = isLimited(s);
+      const off = s.inPool === false || (tf && s.tag !== tf);
+      const isNext = next && next.id === s.id;
+      return `<button onclick="tapQueueSlot(${s.id})" class="u-slot tap ${isNext ? 'next' : ''} ${off ? 'off' : ''}">
+        <span class="dot ${lim ? 'dot-lim' : 'dot-ok'}"></span>
+        <span class="mono">${s.code}</span>
+        ${isNext ? '<span style="color:var(--em)">● Sıradaki</span>' : (lim ? `<span style="color:var(--rose)">${clockOf(s.resetAt)}</span>` : '')}
+      </button>`;
+    }).join('');
   $('u-status-line').textContent = uBusyId
     ? 'Yanıt bekleniyor…'
     : (next ? 'Sıradaki: ' + next.code + ' • ' + next.name : 'Tüm hesaplar limitli');
@@ -836,6 +922,10 @@ function renderMd(md) {
       h = h.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
       h = h.replace(/^- (.+)$/gm, '<li>$1</li>');
       h = h.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
+      h = h.replace(/((?:^\|.+\|\n?)+)/gm, tbl => {
+        const rows = tbl.trim().split('\n').map(r => '<tr>' + r.replace(/^\||\|$/g, '').split('|').map(c => '<td>' + c.trim() + '</td>').join('') + '</tr>').join('');
+        return '<table>' + rows + '</table>';
+      });
       h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
       out += '<p>' + h + '</p>';
     } else if (i % 3 === 1) {
@@ -854,34 +944,50 @@ function copyCode(id) {
   toast('Kod kopyalandı');
 }
 function copyMsg(idx) {
-  const m = S.unified.msgs[idx]; if (!m) return;
+  const th = activeThread();
+  const m = th && th.msgs[idx]; if (!m) return;
   if (NA) NA.copy(m.text); else if (navigator.clipboard) navigator.clipboard.writeText(m.text).catch(() => {});
   toast('Mesaj kopyalandı');
 }
 
+function regenerateLast() {
+  if (uBusyId) return;
+  const th = activeThread(); if (!th || !th.msgs.length) return;
+  let lastUser = null;
+  for (let i = th.msgs.length - 1; i >= 0; i--) {
+    if (th.msgs[i].role === 'user') { lastUser = th.msgs[i].text; break; }
+  }
+  if (!lastUser) return;
+  uTriedSlots = new Set();
+  uPendingPrompt = lastUser;
+  dispatchUnifiedTurn();
+}
+
 function renderUnifiedFeed() {
   const feed = $('u-feed');
-  if (!S.unified.msgs.length) {
-    feed.innerHTML = `<div class="text-center" style="margin:auto;max-width:290px;color:var(--mute);font-size:12px;line-height:1.6">
+  const th = activeThread();
+  const msgs = th ? th.msgs : [];
+  if (!msgs.length) {
+    feed.innerHTML = `<div class="text-center" style="margin:auto;max-width:295px;color:var(--mute);font-size:12px;line-height:1.6">
       <div class="ebold" style="font-size:15px;color:#fff;margin-bottom:6px">MultiClaude Sıralı Sohbet</div>
       Buraya yazdığın her mesaj sıradaki müsait <b>claude.ai</b> hesabına gider. Bir hesap limite takılırsa otomatik olarak sonrakine geçer ve bağlamı taşır.
     </div>`;
     return;
   }
-  feed.innerHTML = S.unified.msgs.map((m, idx) => {
-    if (m.role === 'user') {
-      return `<div class="u-msg-user">${esc(m.text)}</div>`;
-    }
-    if (m.role === 'sys') {
-      return `<div class="u-msg-sys">${esc(m.text)}</div>`;
-    }
+  feed.innerHTML = msgs.map((m, idx) => {
+    if (m.role === 'user') return `<div class="u-msg-user">${esc(m.text)}</div>`;
+    if (m.role === 'sys') return `<div class="u-msg-sys">${esc(m.text)}</div>`;
     const s = slot(m.slotId);
     const col = s ? s.color : '#D97757';
     const lbl = s ? (s.code + ' • ' + s.name) : ('S' + pad(m.slotId || 0));
+    const isLastBot = idx === msgs.length - 1 && !m.streaming;
     return `<div class="u-msg-bot">
       <div class="flex items-center justify-between gap-2" style="margin-bottom:4px">
         <button onclick="openFS(${m.slotId})" class="u-badge" style="color:${col};border-color:${col}55">${esc(lbl)} ↗</button>
-        <button onclick="copyMsg(${idx})" style="font-size:10px;color:var(--mute);font-weight:700">Kopyala</button>
+        <div class="flex gap-2">
+          ${isLastBot ? '<button onclick="regenerateLast()" style="font-size:10px;color:var(--em);font-weight:700">↻ Sıradakiyle Tekrar</button>' : ''}
+          <button onclick="copyMsg(${idx})" style="font-size:10px;color:var(--mute);font-weight:700">Kopyala</button>
+        </div>
       </div>
       <div class="md ${m.streaming ? 'pulsing' : ''}">${m.text ? renderMd(m.text) : '<i>Yanıt oluşturuluyor…</i>'}</div>
     </div>`;
@@ -890,18 +996,19 @@ function renderUnifiedFeed() {
 }
 
 function buildContextBridge(targetSlotId, userPrompt) {
-  const msgs = S.unified.msgs;
-  const seen = S.unified.slotSeen[targetSlotId] || 0;
-  // Eğer bu hesap son mesajları zaten gördüyse doğrudan gönder
-  if (seen >= msgs.length - 1) return { prompt: userPrompt, newChat: seen === 0 };
+  const th = activeThread();
+  const msgs = th.msgs;
+  const seen = th.slotSeen[targetSlotId] || 0;
+  const sysPrefix = th.sysPrompt ? `[Sistem Talimatı: ${th.sysPrompt}]\n\n` : '';
+  if (seen >= msgs.length - 1) return { prompt: sysPrefix + userPrompt, newChat: seen === 0 };
   const missed = msgs.slice(Math.max(0, seen - 1), msgs.length - 1)
     .filter(m => m.role === 'user' || m.role === 'assistant')
     .slice(-6)
     .map(m => (m.role === 'user' ? 'Kullanıcı: ' : 'Claude: ') + m.text.slice(0, 450))
     .join('\n\n');
-  if (!missed) return { prompt: userPrompt, newChat: seen === 0 };
+  if (!missed) return { prompt: sysPrefix + userPrompt, newChat: seen === 0 };
   return {
-    prompt: `[MultiClaude Ortak Sohbet Bağlamı — Önceki konuşma özeti]\n${missed}\n\n[Yeni Mesaj]\n${userPrompt}`,
+    prompt: `${sysPrefix}[MultiClaude Ortak Sohbet Bağlamı — Önceki konuşma özeti]\n${missed}\n\n[Yeni Mesaj]\n${userPrompt}`,
     newChat: seen === 0
   };
 }
@@ -910,7 +1017,8 @@ function unifiedSubmit() {
   if (uBusyId) {
     if (NA) NA.unifiedCancel(uBusyId);
     uBusyId = 0;
-    const last = S.unified.msgs[S.unified.msgs.length - 1];
+    const th = activeThread();
+    const last = th.msgs[th.msgs.length - 1];
     if (last && last.streaming) last.streaming = false;
     $('u-send-btn').textContent = 'Gönder';
     $('u-send-btn').style.background = 'var(--em)';
@@ -923,20 +1031,28 @@ function unifiedSubmit() {
     toast('Birleşik sohbet yalnızca APK içinde çalışır');
     return;
   }
+  const th = activeThread();
+  if (!th.msgs.length) {
+    th.title = txt.replace(/\s+/g, ' ').slice(0, 32) + (txt.length > 32 ? '…' : '');
+    renderUnifiedHeader();
+  }
+  th.updatedAt = Date.now();
   uTriedSlots = new Set();
   uPendingPrompt = txt;
   $('u-in').value = '';
-  S.unified.msgs.push({ role: 'user', text: txt, at: Date.now() });
+  autoGrow($('u-in'));
+  th.msgs.push({ role: 'user', text: txt, at: Date.now() });
   dispatchUnifiedTurn();
 }
 
 function dispatchUnifiedTurn() {
+  const th = activeThread();
   const target = pickUnifiedSlot(uTriedSlots);
   if (!target) {
     uBusyId = 0;
     $('u-send-btn').textContent = 'Gönder';
     $('u-send-btn').style.background = 'var(--em)';
-    S.unified.msgs.push({ role: 'sys', text: '⚠ Tüm müsait hesaplar denendi veya limitli. Bir süre sonra tekrar deneyin.' });
+    th.msgs.push({ role: 'sys', text: '⚠ Tüm müsait hesaplar denendi veya limitli. Bir süre sonra tekrar deneyin.' });
     save(); renderUnifiedFeed(); renderUnifiedQueue();
     return;
   }
@@ -945,7 +1061,7 @@ function dispatchUnifiedTurn() {
   uBusyId = msgId;
   target.lastUsed = Date.now();
   const bridge = buildContextBridge(target.id, uPendingPrompt);
-  S.unified.msgs.push({ role: 'assistant', slotId: target.id, msgId, text: '', streaming: true, at: Date.now() });
+  th.msgs.push({ role: 'assistant', slotId: target.id, msgId, text: '', streaming: true, at: Date.now() });
   $('u-send-btn').textContent = 'Durdur';
   $('u-send-btn').style.background = 'var(--rose)';
   save(); renderUnifiedFeed(); renderUnifiedQueue();
@@ -954,20 +1070,20 @@ function dispatchUnifiedTurn() {
 
 window.onUnifiedStatus = (msgId, slotId, status) => {
   if (msgId !== uBusyId) return;
-  if (status === 'sent') {
-    $('u-status-line').textContent = slot(slotId).code + ' yanıtlıyor…';
-  }
+  if (status === 'sent') $('u-status-line').textContent = slot(slotId).code + ' yanıtlıyor…';
 };
 
 window.onUnifiedStream = (msgId, slotId, text, isDone) => {
   if (msgId !== uBusyId) return;
-  const m = S.unified.msgs.find(x => x.msgId === msgId);
+  const th = activeThread();
+  const m = th.msgs.find(x => x.msgId === msgId);
   if (!m) return;
   m.text = text;
   m.streaming = !isDone;
+  th.updatedAt = Date.now();
   if (isDone) {
     uBusyId = 0;
-    S.unified.slotSeen[slotId] = S.unified.msgs.length;
+    th.slotSeen[slotId] = th.msgs.length;
     advanceRoundRobin(slotId);
     bumpFor(slotId);
     $('u-send-btn').textContent = 'Gönder';
@@ -980,24 +1096,25 @@ window.onUnifiedStream = (msgId, slotId, text, isDone) => {
 
 window.onUnifiedLimit = (msgId, slotId, limTxt) => {
   if (msgId !== uBusyId) return;
+  const th = activeThread();
   const at = parseLimitEpoch(limTxt) || (Date.now() + 3600e3);
   setLimit(slotId, at, 'Birleşik sohbette limit');
-  // Boş kalan streaming balonu kaldır
-  const idx = S.unified.msgs.findIndex(x => x.msgId === msgId);
-  if (idx >= 0 && !S.unified.msgs[idx].text) S.unified.msgs.splice(idx, 1);
+  const idx = th.msgs.findIndex(x => x.msgId === msgId);
+  if (idx >= 0 && !th.msgs[idx].text) th.msgs.splice(idx, 1);
   const s = slot(slotId);
-  S.unified.msgs.push({ role: 'sys', text: `⏳ ${s ? s.code : 'Hesap'} limitlendi (${clockOf(at)}), sıradaki hesaba geçiliyor…` });
+  th.msgs.push({ role: 'sys', text: `⏳ ${s ? s.code : 'Hesap'} limitlendi (${clockOf(at)}), sıradaki hesaba geçiliyor…` });
   save(); renderUnifiedFeed();
   dispatchUnifiedTurn();
 };
 
 window.onUnifiedError = (msgId, slotId, err) => {
   if (msgId !== uBusyId) return;
-  const idx = S.unified.msgs.findIndex(x => x.msgId === msgId);
-  if (idx >= 0 && !S.unified.msgs[idx].text) S.unified.msgs.splice(idx, 1);
+  const th = activeThread();
   const s = slot(slotId);
-  S.unified.msgs.push({ role: 'sys', text: `⚠ ${s ? s.code : 'Hesap'}: ${err}` });
-  // Oturum açık değilse veya hata olduysa sıradaki hesabı dene
+  if (s) { s.stats = s.stats || { sent: 0, limits: 0, errors: 0 }; s.stats.errors++; }
+  const idx = th.msgs.findIndex(x => x.msgId === msgId);
+  if (idx >= 0 && !th.msgs[idx].text) th.msgs.splice(idx, 1);
+  th.msgs.push({ role: 'sys', text: `⚠ ${s ? s.code : 'Hesap'}: ${err}` });
   if (uTriedSlots.size < unifiedPool().length) {
     dispatchUnifiedTurn();
   } else {
@@ -1011,24 +1128,72 @@ window.onUnifiedError = (msgId, slotId, err) => {
 function unifiedNewChat() {
   if (uBusyId && NA) NA.unifiedCancel(uBusyId);
   uBusyId = 0;
-  S.unified.msgs = [];
-  S.unified.slotSeen = {};
+  const th = mkThread('Konuşma ' + (S.unified.threads.length + 1));
+  S.unified.threads.unshift(th);
+  S.unified.activeId = th.id;
+  if (S.unified.threads.length > 30) S.unified.threads = S.unified.threads.slice(0, 30);
   $('u-send-btn').textContent = 'Gönder';
   $('u-send-btn').style.background = 'var(--em)';
-  save(); renderUnifiedFeed(); renderUnifiedQueue();
+  save(); renderUnifiedHeader(); renderUnifiedFeed(); renderUnifiedQueue();
   toast('Yeni birleşik sohbet başlatıldı');
 }
 
+function openUnifiedThreads() {
+  $('uthread-q').value = '';
+  renderUnifiedThreads();
+  openModal('uthreads-modal');
+}
+function renderUnifiedThreads() {
+  const q = ($('uthread-q').value || '').trim().toLowerCase();
+  const list = S.unified.threads.filter(t => !q || t.title.toLowerCase().includes(q) || t.msgs.some(m => (m.text || '').toLowerCase().includes(q)));
+  $('uthreads-list').innerHTML = list.length ? list.map(t => `<div class="flex items-center gap-15" style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid ${t.id === S.unified.activeId ? 'var(--em)' : 'var(--line)'}">
+    <button onclick="switchUnifiedThread('${t.id}')" class="flex-1 min-w-0 text-left">
+      <div class="bold truncate" style="font-size:12px;color:#fff">${esc(t.title)}</div>
+      <div style="font-size:10px;color:var(--mute)">${t.msgs.length} mesaj • ${fmtAt(t.updatedAt || Date.now())}</div>
+    </button>
+    ${S.unified.threads.length > 1 ? `<button onclick="deleteUnifiedThread('${t.id}')" style="color:var(--rose);padding:4px 8px;font-size:11px">Sil</button>` : ''}
+  </div>`).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Eşleşen konuşma yok.</div>';
+}
+function switchUnifiedThread(id) {
+  if (uBusyId && NA) NA.unifiedCancel(uBusyId);
+  uBusyId = 0;
+  S.unified.activeId = id;
+  save(); closeModal('uthreads-modal');
+  renderUnifiedHeader(); renderUnifiedFeed(); renderUnifiedQueue();
+}
+function deleteUnifiedThread(id) {
+  if (S.unified.threads.length <= 1) return;
+  S.unified.threads = S.unified.threads.filter(t => t.id !== id);
+  if (S.unified.activeId === id) S.unified.activeId = S.unified.threads[0].id;
+  save(); renderUnifiedThreads(); renderUnifiedHeader(); renderUnifiedFeed();
+}
+
+function openUnifiedSys() {
+  const th = activeThread();
+  $('usys-text').value = th.sysPrompt || '';
+  const tags = [...new Set(S.slots.map(x => x.tag))];
+  $('usys-tag').innerHTML = `<option value="">Tümü</option>` + tags.map(t => `<option value="${esc(t)}" ${S.unified.tagFilter === t ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  openModal('usys-modal');
+}
+function saveUnifiedSys() {
+  const th = activeThread();
+  th.sysPrompt = $('usys-text').value.trim();
+  S.unified.tagFilter = $('usys-tag').value;
+  save(); closeModal('usys-modal'); renderUnifiedQueue();
+  toast('Konuşma ayarları kaydedildi');
+}
+
 function unifiedExport() {
-  if (!S.unified.msgs.length) return toast('Dışa aktarılacak mesaj yok');
-  const md = '# MultiClaude — Birleşik Sıralı Sohbet\n\n' + S.unified.msgs.map(m => {
+  const th = activeThread();
+  if (!th || !th.msgs.length) return toast('Dışa aktarılacak mesaj yok');
+  const md = '# MultiClaude — ' + th.title + '\n\n' + th.msgs.map(m => {
     if (m.role === 'user') return '**Sen:**\n' + m.text;
     if (m.role === 'sys') return '_' + m.text + '_';
     const s = slot(m.slotId);
     return `**${s ? s.code + ' (' + s.name + ')' : 'Claude'}:**\n` + m.text;
   }).join('\n\n---\n\n');
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  if (NA) NA.saveMarkdown('MultiClaude-Birlesik-' + stamp + '.md', md);
+  if (NA) NA.saveMarkdown('MultiClaude-' + stamp + '.md', md);
   else { navigator.clipboard && navigator.clipboard.writeText(md); toast('Markdown panoya kopyalandı'); }
 }
 
@@ -1120,6 +1285,10 @@ function renderSummary() {
   $('summary').innerHTML = '<div class="bold" style="font-size:10px;color:var(--mute);text-transform:uppercase">Son 7 gün • mesaj sayacı</div>' + S.slots.map(x => {
     const n = tot[x.id] || 0;
     return `<div class="flex items-center gap-2"><span class="mono shrink-0" style="width:32px">${x.code}</span><div class="flex-1" style="height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;border-radius:99px;width:${n / max * 100}%;background:${x.color}"></div></div><span class="mono text-right" style="width:28px">${n}</span></div>`; }).join('');
+  $('health-stats').innerHTML = '<div class="bold" style="font-size:10px;color:var(--mute);text-transform:uppercase">Hesap Sağlığı (Toplam)</div>' + S.slots.map(x => {
+    const st = x.stats || { sent: 0, limits: 0, errors: 0 };
+    return `<div class="flex justify-between mono" style="font-size:10px"><span>${x.code} • ${esc(x.name)}</span><span>✓ ${st.sent} &nbsp; ⏳ ${st.limits} &nbsp; ⚠ ${st.errors}</span></div>`;
+  }).join('');
 }
 function renderHistory() { renderSummary();
   $('history-list').innerHTML = S.history.length ? S.history.map(h => `<div class="flex justify-between gap-2" style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div class="min-w-0"><div class="bold truncate">${h.code} • ${esc(h.name)}</div><div style="color:var(--mute)">${esc(h.note)} (${h.at})</div></div><span class="mono bold" style="color:var(--amb)">${h.reset}</span></div>`).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Kayıt yok.</div>';
@@ -1279,6 +1448,11 @@ window.onNativeShare = prev => {
   openModal('share-modal');
 };
 function shareTo(id) { closeModal('share-modal'); if (NA) NA.deliverShare(id); }
+function shareToUnified() { closeModal('share-modal'); if (NA) NA.deliverShareUnified(); }
+window.onNativeShareToUnified = txt => {
+  openUnified();
+  if (txt) { $('u-in').value = txt; autoGrow($('u-in')); }
+};
 
 // ---- İndirilenler ----
 function openFiles() {
@@ -1372,15 +1546,23 @@ function backupCopy() {
   if (NA) NA.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
   toast('Yedek panoya kopyalandı');
 }
+function backupFile() {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  if (NA) NA.saveFile('MultiClaude-yedek-' + stamp + '.json', 'application/json', JSON.stringify(S, null, 2));
+  else toast('Yalnızca APK içinde kaydedilebilir');
+}
 function restoreBackup() {
   try {
     const o = JSON.parse($('set-restore').value);
     if (!o.slots || o.slots.length < 3 || o.slots.length > 12) throw new Error('bad');
-    o.slots.forEach(x => { if (!x.color) x.color = COLORS[(x.id - 1) % 8]; if (x.inPool === undefined) x.inPool = true; });
+    o.slots.forEach(x => { if (!x.color) x.color = COLORS[(x.id - 1) % 8]; if (x.inPool === undefined) x.inPool = true; if (!x.stats) x.stats = { sent: 0, limits: 0, errors: 0 }; });
     o.days = o.days || {}; o.filter = o.filter || '';
     o.history = o.history || []; o.recent = o.recent || [];
     o.prompts = Array.isArray(o.prompts) && o.prompts.length ? o.prompts : DEFAULT_PROMPTS;
-    o.unified = o.unified || { mode: 'rr', rrIdx: 0, pinId: o.slots[0].id, msgs: [], slotSeen: {} };
+    if (!o.unified || !Array.isArray(o.unified.threads)) {
+      const th = mkThread('Genel Sohbet');
+      o.unified = { mode: 'rr', rrIdx: 0, pinId: o.slots[0].id, tagFilter: '', activeId: th.id, threads: [th] };
+    }
     S = o; save(); renderAll(); rescheduleAll(); renderUnifiedQueue();
     $('set-restore').value = ''; closeModal('settings-modal'); toast('Yedek yüklendi');
   } catch (e) { toast('Geçersiz yedek'); }
