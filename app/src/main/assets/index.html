@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MultiClaude</title>
+<style>
+:root{
+  --bg:#0C0C0B;--bg2:#121210;--card:#1C1C19;--card2:#242420;--line:#2D2D28;
+  --acc:#D97757;--mute:#9C9A92;--txt:#F5F5F2;
+  --em:#34D399;--rose:#FB7185;--sky:#38BDF8;--amb:#FBBF24;--purp:#A78BFA;
+}
+body.theme-oled{--bg:#000000;--bg2:#050505;--card:#0D0D0D;--card2:#161616;--line:#222222}
+body.theme-nord{--bg:#2E3440;--bg2:#272C36;--card:#3B4252;--card2:#434C5E;--line:#4C566A;--acc:#88C0D0;--mute:#D8DEE9;--txt:#ECEFF4;--em:#A3BE8C;--rose:#BF616A;--sky:#81A1C1;--amb:#EBCB8B}
+body.theme-gemini{--bg:#131314;--bg2:#1E1F20;--card:#282A2C;--card2:#333537;--line:#3C4043;--acc:#A8C7FA;--mute:#C4C7C5;--txt:#E3E3E3;--em:#81C995;--rose:#F28B82;--sky:#7CACF8;--amb:#FDD663;--purp:#C58AF9}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden;font-size:14px}
+button,input,textarea,select{font-family:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+#app{height:100dvh;display:flex;flex-direction:column}
+.tap{transition:transform .08s ease}.tap:active{transform:scale(.96)}
+.nos::-webkit-scrollbar{display:none}.nos{scrollbar-width:none}
+.hidden{display:none!important}
+.flex{display:flex}.flex-col{flex-direction:column}.flex-1{flex:1;min-width:0;min-height:0}
+.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gap-1{gap:4px}.gap-15{gap:6px}.gap-2{gap:8px}.gap-3{gap:12px}
+.shrink-0{flex-shrink:0}.min-w-0{min-width:0}.w-full{width:100%}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bold{font-weight:700}.ebold{font-weight:800}.sbold{font-weight:600}
+.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}
+.over-y{overflow-y:auto}.over-x{overflow-x:auto}.over-h{overflow:hidden}
+.rel{position:relative}.fix{position:fixed;inset:0}.abs{position:absolute}
+
+/* Top bar */
+.topbar{padding:10px 14px 8px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.topmeta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-bottom:6px}
+.iconbtn{position:relative;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--txt)}
+.badge-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center}
+
+/* Cards & buttons */
+.hero-unified{margin:10px 14px 0;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(52,211,153,.16),rgba(217,119,87,.14));border:1px solid rgba(52,211,153,.45);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.hero-pill{padding:5px 10px;border-radius:10px;background:var(--em);color:#06281c;font-size:11px;font-weight:800;white-space:nowrap}
+.router-row{padding:10px 14px 8px;display:flex;gap:8px}
+.router-card{flex:1;min-width:0;text-align:left;border-radius:16px;border:1px solid rgba(217,119,87,.45);background:rgba(217,119,87,.10);padding:10px 12px}
+.parser-btn{padding:0 11px;border-radius:16px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.4);color:var(--amb);font-size:10px;font-weight:800;line-height:1.25;text-align:center}
+.scan-btn{padding:0 11px;border-radius:16px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:var(--sky);font-size:10px;font-weight:800;line-height:1.25;text-align:center}
+.chips{padding:0 14px 8px;display:flex;gap:6px;overflow-x:auto}
+.chip{flex-shrink:0;padding:4px 10px;border-radius:99px;font-size:10px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.chip.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* Slot card */
+.slot-card{border-radius:18px;padding:10px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column}
+.slot-card.lim{border-color:rgba(251,113,133,.4)}
+.pill-lim{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;background:rgba(251,113,133,.15);color:#fda4af;border:1px solid rgba(251,113,133,.35)}
+.pill-ok{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+.tag-btn{margin-top:4px;padding:2px 8px;border-radius:99px;background:rgba(217,119,87,.15);border:1px solid rgba(217,119,87,.3);font-size:9.5px;font-weight:600;color:var(--acc);max-width:100%;align-self:flex-start}
+.lim-box{margin-top:8px;padding:6px;border-radius:10px;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.25);font-size:9px}
+.ok-box{margin-top:8px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.03);font-size:9px;color:var(--mute)}
+.card-foot{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:4px}
+.btn-sm{flex:1;padding:5px 4px;border-radius:8px;font-size:9.5px;font-weight:700;text-align:center}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--amb)}
+.btn-acc{background:var(--acc);color:#fff;font-weight:800}
+.btn-wipe{width:100%;padding:4px;border-radius:8px;background:rgba(255,255,255,.03);font-size:8.5px;font-weight:600;color:var(--mute)}
+
+/* Dock */
+.dock{border-top:1px solid var(--line);padding:8px 12px;background:var(--bg2);display:flex;align-items:center;gap:8px}
+.dock-item{padding:4px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:99px;display:inline-block}
+.dot-ok{background:var(--em)}.dot-lim{background:var(--rose)}
+
+/* Fullscreen bar */
+#fs{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;pointer-events:none}
+#fs-head{pointer-events:auto;background:var(--bg);border-bottom:1px solid var(--line)}
+.fs-btn{padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:#fff;font-size:11px;font-weight:700;flex-shrink:0}
+.fs-pill{padding:4px 8px;border-radius:10px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;flex-shrink:0;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.fs-pill.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* Unified Chat — Gemini Inspired */
+#unified{position:fixed;inset:0;z-index:42;display:flex;flex-direction:column;background:var(--bg)}
+.g-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--bg)}
+.g-icon-btn{width:38px;height:38px;border-radius:99px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--txt);font-size:16px;flex-shrink:0}
+.g-pill-group{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 6px}
+.g-title-btn{display:flex;flex-direction:column;align-items:center;min-width:0;padding:2px 8px}
+.u-queue{padding:6px 14px 8px;display:flex;align-items:center;gap:6px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.06)}
+.u-slot{padding:5px 10px;border-radius:99px;font-size:10.5px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--mute);display:flex;align-items:center;gap:5px;flex-shrink:0}
+.u-slot.next{border-color:var(--em);color:#fff;background:rgba(52,211,153,.14)}
+.u-slot.off{opacity:.42;text-decoration:line-through}
+.u-feed{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:16px}
+.u-user-wrap{align-self:flex-end;max-width:84%;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.u-msg-user{background:var(--card2);color:var(--txt);padding:11px 16px;border-radius:22px 22px 6px 22px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;border:1px solid rgba(255,255,255,.06)}
+.u-msg-acts{display:flex;gap:10px;font-size:10.5px;color:var(--mute);padding:0 6px}
+.u-sync-dot{font-size:8px;margin-left:1px}
+#clip-banner{position:absolute;top:56px;left:12px;right:12px;z-index:56;border-radius:16px;background:var(--card);border:1px solid rgba(56,189,248,.65);padding:12px;box-shadow:0 16px 32px rgba(0,0,0,.65)}
+.u-msg-bot{align-self:flex-start;width:100%;max-width:100%;padding:2px 2px 6px;font-size:14.5px;line-height:1.6;word-break:break-word}
+.u-bot-acts{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:4px;color:var(--mute);font-size:11.5px;flex-wrap:wrap}
+.u-bot-acts button{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.05);font-weight:600;color:var(--mute)}
+.u-msg-sys{align-self:center;font-size:11px;color:var(--amb);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);padding:5px 12px;border-radius:99px;text-align:center}
+.u-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;margin-bottom:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+/* Gemini Composer */
+.g-composer-wrap{padding:6px 12px 12px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.g-composer{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:8px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.28)}
+.g-att-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 4px}
+.g-att-card{position:relative;flex-shrink:0;border-radius:14px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;gap:6px}
+.g-att-card.is-img{width:62px;height:62px;padding:0}
+.g-att-card.is-file{padding:8px 26px 8px 10px;max-width:170px}
+.g-att-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.g-plus-btn{width:38px;height:38px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--txt);font-size:20px;font-weight:400;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.g-send-btn{width:38px;height:38px;border-radius:99px;background:var(--em);color:#06281c;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* Gemini Bottom Sheet */
+.g-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:55;display:flex;align-items:flex-end;justify-content:center}
+.g-sheet{width:100%;max-width:480px;border-radius:28px 28px 0 0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px 22px;display:flex;flex-direction:column;gap:14px;animation:sheetUp .22s cubic-bezier(.22,1,.36,1)}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.g-handle{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.22);margin:0 auto 2px}
+.g-sheet-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g-sheet-card{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--txt)}
+.g-sheet-card svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g-sheet-row{display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:16px;text-align:left;color:var(--txt)}
+.g-sheet-row:active{background:rgba(255,255,255,.06)}
+.g-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g-photo-tile{aspect-ratio:1;border-radius:12px;overflow:hidden;position:relative;background:var(--bg);border:1px solid var(--line)}
+.g-photo-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.md h1,.md h2,.md h3{margin:8px 0 4px;font-weight:800;color:#fff}
+.md h1{font-size:15px}.md h2{font-size:14px}.md h3{font-size:13px}
+.md p{margin:0 0 8px}.md p:last-child{margin-bottom:0}
+.md ul{margin:4px 0 8px;padding-left:18px}.md li{margin:2px 0}
+.md code{background:rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;font-family:ui-monospace,monospace;font-size:11.5px;color:#fde68a}
+.md table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11.5px}
+.md td,.md th{border:1px solid var(--line);padding:5px 7px;text-align:left}
+.code-wrap{margin:8px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#090908}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#181815;border-bottom:1px solid var(--line);font-size:10px;color:var(--mute);font-family:ui-monospace,monospace}
+.code-wrap pre{margin:0;padding:10px;overflow-x:auto;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.45;color:#e5e7eb}
+.u-input-bar{padding:8px 12px 10px;border-top:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;gap:6px}
+.u-textarea{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13px;color:#fff;outline:none;resize:none;max-height:120px;min-height:40px;line-height:1.35}
+
+/* Modals & Inputs */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.modal-box{width:100%;max-width:420px;max-height:84vh;overflow-y:auto;border-radius:24px;background:#1A1A17;border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.inp{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:12px;color:#fff;outline:none}
+.inp-card{background:var(--card)}
+.btn-full{width:100%;padding:10px 12px;border-radius:14px;font-size:12px;font-weight:800;text-align:center}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.set-box{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.chk{width:20px;height:20px;accent-color:var(--acc)}
+
+/* Banner & Toast */
+#banner{position:absolute;top:56px;left:12px;right:12px;z-index:55;border-radius:16px;background:#22221E;border:1px solid rgba(52,211,153,.6);padding:12px;box-shadow:0 16px 32px rgba(0,0,0,.6)}
+#toast{pointer-events:none;opacity:0;transition:opacity .2s;position:absolute;bottom:64px;left:16px;right:16px;z-index:60;display:flex;justify-content:center}
+#toast-t{padding:8px 14px;border-radius:12px;background:#262622;border:1px solid rgba(255,255,255,.16);color:#fff;font-size:11.5px;text-align:center;box-shadow:0 12px 24px rgba(0,0,0,.6)}
+@keyframes slide{0%{transform:translateY(-130%);opacity:0}100%{transform:none;opacity:1}}
+.banner{animation:slide .35s cubic-bezier(.22,1,.36,1)}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(16,185,129,.8)}60%{box-shadow:0 0 24px 4px rgba(16,185,129,.4)}100%{box-shadow:none}}
+.unlocked{animation:glow 2s ease-out}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.pulsing{animation:pulse 1.1s infinite}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ÜST BAR -->
+  <div class="topbar shrink-0">
+    <div class="topmeta mono">
+      <span id="clock" class="bold" style="color:#fff">--:--</span>
+      <span id="stat" class="sbold" style="color:var(--em)"></span>
+    </div>
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="ebold truncate" style="font-size:15px;color:#fff">MultiClaude</div>
+        <div id="iso" class="truncate" style="font-size:10px;color:var(--mute)">İzole WebView profilleri</div>
+      </div>
+      <div class="flex gap-15 shrink-0">
+        <button onclick="openNotes()" class="iconbtn tap">🔔<span id="bell-badge" class="badge-dot hidden">0</span></button>
+        <button onclick="openModal('menu-modal')" class="iconbtn tap" style="color:var(--sky)">☰ Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANA PANEL -->
+  <div id="dash" class="flex-1 flex flex-col over-h">
+    <div id="update-bar" class="hidden" style="margin:8px 14px 0;padding:8px 12px;border-radius:12px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);display:flex;flex-direction:column;gap:6px">
+      <div class="flex items-center justify-between gap-2">
+        <span id="update-text" class="bold" style="font-size:11px;color:#6ee7b7"></span>
+        <button onclick="updInstall()" class="tap ebold" style="padding:5px 10px;border-radius:8px;background:var(--em);color:#000;font-size:10.5px">Güncelle</button>
+      </div>
+      <div id="upd-prog-wrap" class="hidden" style="height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden">
+        <div id="upd-prog-bar" style="height:100%;width:0%;background:var(--em);transition:width .2s"></div>
+      </div>
+    </div>
+
+    <!-- BİRLEŞİK SIRALI SOHBET KARTI -->
+    <button onclick="openUnified()" class="hero-unified tap shrink-0">
+      <div class="min-w-0">
+        <div class="ebold" style="font-size:13px;color:#fff">💬 Birleşik Sıralı Sohbet</div>
+        <div id="unified-sub" class="truncate" style="font-size:10.5px;color:#a7f3d0;margin-top:2px">Tüm hesaplar tek pencerede sırayla yanıtlar</div>
+      </div>
+      <span class="hero-pill">Sohbete Geç ›</span>
+    </button>
+
+    <div class="router-row shrink-0">
+      <button id="router" onclick="launchBest()" class="router-card tap">
+        <div class="bold" style="font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc)">Önerilen Hesap</div>
+        <div id="router-main" class="ebold truncate" style="font-size:12px;color:#fff">-</div>
+        <div id="router-sub" class="truncate" style="font-size:10px;color:#6ee7b7">-</div>
+      </button>
+      <button onclick="openParser()" class="parser-btn tap">Metin<br>Algıla</button>
+      <button onclick="if(NA)NA.scanAll();else toast('Yalnızca APK içinde')" class="scan-btn tap">Tümünü<br>Tara</button>
+    </div>
+
+    <div id="chips" class="chips nos shrink-0"></div>
+    <main class="flex-1 over-y nos" style="padding:0 14px 12px">
+      <div id="grid" class="grid2"></div>
+    </main>
+
+    <div class="dock shrink-0">
+      <span class="mono" style="font-size:9px;text-transform:uppercase;color:var(--mute);flex-shrink:0">Son</span>
+      <div id="dock" class="flex gap-15 over-x nos"></div>
+    </div>
+  </div>
+
+  <!-- TAM EKRAN OTURUM -->
+  <div id="fs" class="hidden">
+    <button id="fs-focus-pill" onclick="toggleFocusMode(false)" class="hidden tap" style="position:absolute;top:8px;right:10px;z-index:45;pointer-events:auto;padding:5px 10px;border-radius:99px;background:rgba(12,12,11,.88);border:1px solid var(--acc);color:#fff;font-size:10.5px;font-weight:700">▾ Çubuğu Göster</button>
+    <div id="fs-head" class="shrink-0">
+      <div class="flex items-center gap-15" style="padding:8px 12px">
+        <button onclick="closeFS()" class="fs-btn tap">‹ Geri</button>
+        <div id="fs-switch" class="flex-1 flex gap-1 over-x nos"></div>
+        <button onclick="fsNewChat()" class="fs-btn tap" title="Yeni Sohbet">+Yeni</button>
+        <button onclick="openModal('fsmenu-modal')" class="fs-btn tap">⋯</button>
+        <button id="fs-count" onclick="bump()" class="fs-btn tap">0</button>
+        <button onclick="togglePanel()" class="fs-btn tap" style="color:var(--amb)">⏱</button>
+        <button onclick="handoff()" class="fs-btn tap" style="background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.45);color:var(--sky)">Devret</button>
+      </div>
+      <div class="flex items-center justify-between gap-2" style="padding:0 14px 6px">
+        <div class="min-w-0">
+          <span id="fs-title" class="ebold" style="font-size:12px;color:#fff"></span>
+          <span id="fs-tag" style="margin-left:4px;font-size:9.5px;padding:2px 8px;border-radius:99px;background:rgba(217,119,87,.15);color:var(--acc);border:1px solid rgba(217,119,87,.3)"></span>
+        </div>
+        <span id="fs-state" class="mono bold shrink-0" style="font-size:10px"></span>
+      </div>
+      <div id="fs-find" class="hidden" style="padding:0 14px 8px;display:flex;align-items:center;gap:6px">
+        <input id="fs-find-q" placeholder="Sayfada ara…" oninput="if(NA&&fsId)NA.findInPage(fsId,this.value)" class="inp inp-card" style="padding:6px 10px;font-size:11px">
+        <button onclick="if(NA&&fsId)NA.findNext(fsId,false)" class="fs-btn tap">▲</button>
+        <button onclick="if(NA&&fsId)NA.findNext(fsId,true)" class="fs-btn tap">▼</button>
+        <button onclick="closeFind()" class="fs-btn tap">✕</button>
+      </div>
+      <div id="fs-prompts" class="hidden" style="padding:0 14px 8px;display:flex;gap:6px;overflow-x:auto"></div>
+      <div id="fs-panel" class="hidden" style="padding:0 14px 10px;display:flex;flex-direction:column;gap:6px">
+        <div class="flex items-center gap-15">
+          <input id="fs-limit-text" placeholder="Limit uyarısını yapıştır (örn: resets at 07:40)" class="inp inp-card" style="border-color:rgba(251,191,36,.3);padding:7px 10px;font-size:11px">
+          <button onclick="fsParse()" class="tap ebold shrink-0" style="padding:7px 10px;border-radius:10px;background:var(--amb);color:#000;font-size:10px">Saati Al</button>
+        </div>
+        <div class="flex items-center gap-15">
+          <input id="fs-url" placeholder="Giriş bağlantısını yapıştır (https://claude.ai/...)" class="inp inp-card" style="padding:7px 10px;font-size:11px">
+          <button onclick="fsGo()" class="tap ebold shrink-0" style="padding:7px 10px;border-radius:10px;background:var(--acc);color:#fff;font-size:10px">Git</button>
+          <button onclick="reloadFS()" class="fs-btn tap">↻</button>
+        </div>
+      </div>
+    </div>
+    <div id="fs-preview" class="hidden flex-1 items-center justify-center text-center" style="color:var(--mute);font-size:12px;padding:24px">Tarayıcı önizlemesi: oturum görünümü yalnızca APK içinde çalışır.</div>
+  </div>
+
+  <!-- BİRLEŞİK SIRALI SOHBET EKRANI (GEMINI STİLİ) -->
+  <div id="unified" class="hidden">
+    <div class="g-topbar shrink-0">
+      <button onclick="closeUnified()" class="g-icon-btn tap" title="Geri">‹</button>
+      <button onclick="openUnifiedThreads()" class="g-title-btn flex-1 tap">
+        <div id="u-thread-title" class="ebold truncate w-full text-center" style="font-size:14.5px;color:var(--txt)">Birleşik Sohbet ▾</div>
+        <div id="u-status-line" class="mono truncate w-full text-center" style="font-size:10.5px;color:var(--em)">Hazır</div>
+      </button>
+      <div class="g-pill-group shrink-0">
+        <button onclick="unifiedNewChat()" class="tap" style="width:30px;height:30px;border-radius:99px;font-size:17px;display:flex;align-items:center;justify-content:center" title="Yeni Sohbet">＋</button>
+        <button onclick="openModal('utools-modal')" class="tap" style="width:30px;height:30px;border-radius:99px;font-size:16px;display:flex;align-items:center;justify-content:center" title="Sohbet Seçenekleri">⋯</button>
+      </div>
+    </div>
+
+    <div id="u-queue" class="u-queue nos shrink-0"></div>
+    <div id="u-feed" class="u-feed nos"></div>
+
+    <div class="g-composer-wrap shrink-0">
+      <div id="u-queued-bar" class="hidden flex items-center justify-between gap-2" style="padding:6px 12px;border-radius:12px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);font-size:11px;color:var(--amb)">
+        <span id="u-queued-txt"></span>
+        <button onclick="clearUnifiedQueue()" style="color:var(--rose);font-weight:800">✕ Temizle</button>
+      </div>
+      <div id="u-prompts" class="flex gap-15 over-x nos"></div>
+      <div class="g-composer">
+        <div id="u-files-bar" class="hidden g-att-strip nos"></div>
+        <div class="flex items-end gap-2">
+          <button onclick="openAttachSheet()" class="g-plus-btn tap" title="Dosya, Fotoğraf veya Kamera Ekle">＋</button>
+          <textarea id="u-in" rows="1" placeholder="MultiClaude'a sor veya dosya ekle…" class="u-textarea" style="background:transparent;border:0;padding:8px 4px;min-height:38px" oninput="autoGrow(this);saveUnifiedDraft(this.value)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();unifiedSubmit()}"></textarea>
+          <button id="u-send-btn" onclick="unifiedSubmit()" class="g-send-btn tap" title="Gönder">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUSH BANNER -->
+  <div id="banner" onclick="bannerTap()" class="hidden">
+    <div class="mono bold" style="font-size:9.5px;text-transform:uppercase;color:var(--em)">Oturum Yenilendi</div>
+    <div id="banner-title" class="ebold" style="font-size:12px;color:#fff;margin-top:2px"></div>
+    <div style="font-size:10.5px;color:var(--mute)">Açmak için dokun.</div>
+  </div>
+
+  <!-- EKRAN GÖRÜNTÜSÜ ASİSTANI (#27) -->
+  <div id="ss-banner" class="hidden" style="position:absolute;top:56px;left:12px;right:12px;z-index:56;border-radius:16px;background:var(--card);border:1px solid rgba(167,139,250,.65);padding:12px;box-shadow:0 16px 32px rgba(0,0,0,.65)">
+    <div class="flex items-center justify-between gap-2">
+      <div class="mono bold" style="font-size:9.5px;text-transform:uppercase;color:var(--purp)">📸 Yeni Ekran Görüntüsü</div>
+      <button onclick="$('ss-banner').classList.add('hidden')" style="color:var(--mute);font-size:12px;padding:0 4px">✕</button>
+    </div>
+    <div id="ss-name" class="truncate" style="font-size:11px;color:var(--txt);margin:4px 0 8px"></div>
+    <button onclick="attachScreenshotToUnified()" class="btn-full tap" style="background:var(--purp);color:#06281c;padding:7px">💬 Sıralı Sohbete Ekle</button>
+  </div>
+
+  <!-- MODALLAR -->
+  <div id="uthreads-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(52,211,153,.45)">
+      <div class="flex justify-between items-center">
+        <h3 class="ebold" style="margin:0;font-size:14px">Sohbet Geçmişi</h3>
+        <div class="flex gap-15">
+          <button onclick="unifiedNewChat();closeModal('uthreads-modal')" class="tap bold" style="padding:4px 10px;border-radius:8px;background:var(--em);color:#06281c;font-size:10.5px">+ Yeni</button>
+          <button onclick="closeModal('uthreads-modal')" style="color:var(--mute);padding:4px 8px">✕</button>
+        </div>
+      </div>
+      <input id="uthread-q" placeholder="Konuşmalarda ara…" oninput="renderUnifiedThreads()" class="inp">
+      <div id="uthreads-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <div id="usys-modal" class="modal-bg hidden">
+    <div class="modal-box" style="border-color:rgba(52,211,153,.45)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">📌 Proje Hafızası &amp; Sistem Talimatı</h3><button onclick="closeModal('usys-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div style="font-size:11px;color:var(--em)">Ortak Proje Hafızası (5+ hesabın tümüne sabit hedef olarak aktarılır):</div>
+      <textarea id="ubrief-text" rows="3" placeholder="Örn: Android Kotlin + WebView uygulaması geliştiriyoruz. Paket: com.multiclaude..." class="inp"></textarea>
+      <div style="font-size:11px;color:var(--mute)">Sistem Talimatı (isteğe bağlı):</div>
+      <textarea id="usys-text" rows="2" placeholder="Örn: Yanıtları kısa, Türkçe ve teknik ver." class="inp"></textarea>
+      <label class="set-row">
+        <span style="font-size:11.5px"><b>Etiket Havuzu Filtresi</b></span>
+        <select id="usys-tag" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:11px"></select>
+      </label>
+      <button onclick="saveUnifiedSys()" class="btn-full tap" style="background:var(--em);color:#06281c">Uygula</button>
+    </div>
+  </div>
+
+  <!-- CANLI KOD ÖNİZLEME (#5) -->
+  <div id="artifact-modal" class="modal-bg hidden">
+    <div class="modal-box" style="max-width:460px;border-color:rgba(167,139,250,.5)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">▶ Canlı Kod Önizleme</h3><button onclick="closeModal('artifact-modal');$('artifact-frame').srcdoc=''" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <iframe id="artifact-frame" sandbox="allow-scripts" style="width:100%;height:62vh;border:0;background:#fff;border-radius:12px"></iframe>
+    </div>
+  </div>
+
+  <!-- TERMUX ÇIKTISI (#18) -->
+  <div id="termres-modal" class="modal-bg hidden">
+    <div class="modal-box" style="border-color:rgba(56,189,248,.5)">
+      <div class="flex justify-between items-center"><h3 id="termres-title" class="ebold" style="margin:0;font-size:14px">⌨ Termux Çıktısı</h3><button onclick="closeModal('termres-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <pre id="termres-out" class="mono over-y" style="max-height:46vh;margin:0;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:11px;white-space:pre-wrap;word-break:break-word"></pre>
+      <button onclick="sendTermuxResultToClaude()" class="btn-full tap" style="background:var(--em);color:#06281c">🤖 Çıktıyı Claude'a Gönder</button>
+    </div>
+  </div>
+
+  <!-- PROJE KLASÖRÜ & GIT DIFF (#19) -->
+  <div id="proj-modal" class="modal-bg hidden">
+    <div class="modal-box" style="border-color:rgba(52,211,153,.45)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">📁 Proje Klasörü &amp; Git (Termux)</h3><button onclick="closeModal('proj-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <input id="proj-path" placeholder="Termux proje yolu (örn: ~/projem)" class="inp mono">
+      <div class="grid2">
+        <button onclick="runProjCmd('tree')" class="btn-full tap" style="background:var(--card);border:1px solid var(--line)">📂 Dosya Ağacı</button>
+        <button onclick="runProjCmd('diff')" class="btn-full tap" style="background:var(--card);border:1px solid var(--line);color:var(--amb)">🔀 git diff</button>
+      </div>
+      <button onclick="runProjCmd('log')" class="btn-full tap" style="background:var(--card);border:1px solid var(--line);color:var(--sky)">📜 Son 5 Commit (git log)</button>
+      <button onclick="openProjExplorer()" class="btn-full tap" style="background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:var(--em)">🗂 Termux Dosya Gezgini (dosya seç &amp; ekle)</button>
+    </div>
+  </div>
+
+  <!-- TERMUX DOSYA GEZGİNİ (#78) -->
+  <div id="proj-files-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(52,211,153,.45)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">🗂 Termux Dosyaları</h3><button onclick="closeModal('proj-files-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div id="proj-files-list" style="display:flex;flex-direction:column;gap:6px;font-size:11px"></div>
+    </div>
+  </div>
+
+  <!-- HESAPTAKİ SON SOHBETLER (#64) -->
+  <div id="slotchats-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(217,119,87,.45)">
+      <div class="flex justify-between items-center"><h3 id="slotchats-title" class="ebold" style="margin:0;font-size:14px">💬 Hesaptaki Sohbetler</h3><button onclick="closeModal('slotchats-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div id="slotchats-list" style="display:flex;flex-direction:column;gap:6px;font-size:11px"></div>
+    </div>
+  </div>
+
+  <!-- GEMINI TARZI EKLEME MENÜSÜ (BOTTOM SHEET) -->
+  <div id="attach-sheet-modal" class="g-sheet-bg hidden" onclick="if(event.target===this)closeModal('attach-sheet-modal')">
+    <div class="g-sheet">
+      <div class="g-handle"></div>
+      <div class="g-sheet-cards">
+        <button onclick="closeModal('attach-sheet-modal');pickUnifiedPhoto()" class="g-sheet-card tap">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Fotoğraflar</span>
+        </button>
+        <button onclick="closeModal('attach-sheet-modal');takeUnifiedCamera()" class="g-sheet-card tap">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Kamera</span>
+        </button>
+        <button onclick="closeModal('attach-sheet-modal');pickUnifiedAttachment()" class="g-sheet-card tap">
+          <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span>Dosyalar</span>
+        </button>
+        <button onclick="closeModal('attach-sheet-modal');NA&&NA.pickUnifiedInApp&&NA.pickUnifiedInApp('files')" class="g-sheet-card tap">
+          <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Tüm Dosyalar</span>
+        </button>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px">
+        <button onclick="closeModal('attach-sheet-modal');NA&&NA.pickUnifiedInApp&&NA.pickUnifiedInApp('images')" class="g-sheet-row">
+          <span style="font-size:20px;width:28px;text-align:center">🖼</span>
+          <div><div class="bold" style="font-size:13.5px">Uygulama İçi Galeri</div><div style="font-size:11px;color:var(--mute)">Son 60 fotoğrafı ızgara görünümünde seç</div></div>
+        </button>
+        <button onclick="closeModal('attach-sheet-modal');openProjModal()" class="g-sheet-row">
+          <span style="font-size:20px;width:28px;text-align:center">💻</span>
+          <div><div class="bold" style="font-size:13.5px">Termux Projesi</div><div style="font-size:11px;color:var(--mute)">Dosya ağacı, git diff veya proje dosyası ekle</div></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOHBET ARAÇLARI MENÜSÜ -->
+  <div id="utools-modal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('utools-modal')">
+    <div class="modal-box" style="border-color:rgba(168,199,250,.35)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Sohbet Seçenekleri</h3><button onclick="closeModal('utools-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <label class="set-row">
+        <span style="font-size:12px"><b>Hesap Seçim Modu</b></span>
+        <select id="u-mode" onchange="setUnifiedMode(this.value)" class="inp inp-card" style="width:auto;padding:6px 10px;font-size:11.5px;font-weight:700">
+          <option value="rr">Sıralı</option>
+          <option value="smart">En Az</option>
+          <option value="pin">Sabit</option>
+        </select>
+      </label>
+      <button id="u-autocont-btn" onclick="toggleAutoContinue()" class="btn-full tap" style="background:var(--bg);border:1px solid var(--line);text-align:left;padding:12px">🔁 Otomatik Devam: AÇIK</button>
+      <button onclick="closeModal('utools-modal');openUnifiedSys()" class="btn-full tap" style="background:var(--bg);border:1px solid var(--line);text-align:left;padding:12px">📌 Proje Hafızası &amp; Sistem Talimatı</button>
+      <button onclick="closeModal('utools-modal');unifiedExport()" class="btn-full tap" style="background:var(--bg);border:1px solid var(--line);text-align:left;padding:12px">⤓ Sohbeti Dışa Aktar (.md)</button>
+    </div>
+  </div>
+
+  <!-- DAHİLİ DOSYA / GALERİ SEÇİCİ -->
+  <div id="inapp-picker-modal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('inapp-picker-modal')">
+    <div class="modal-box nos" style="border-color:rgba(56,189,248,.45)">
+      <div class="flex justify-between items-center"><h3 id="inapp-picker-title" class="ebold" style="margin:0;font-size:14px">📁 Dosya / Fotoğraf Seç</h3><button onclick="closeModal('inapp-picker-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div class="flex gap-15">
+        <button id="tab-inapp-img" onclick="NA&&NA.pickUnifiedInApp('images')" class="tap bold" style="flex:1;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:11.5px">📷 Fotoğraflar</button>
+        <button id="tab-inapp-file" onclick="NA&&NA.pickUnifiedInApp('files')" class="tap bold" style="flex:1;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:11.5px">📁 Tüm Dosyalar</button>
+      </div>
+      <div id="inapp-picker-list" style="display:flex;flex-direction:column;gap:6px;font-size:11px"></div>
+    </div>
+  </div>
+
+  <!-- KURULUM SİHİRBAZI (#99) -->
+  <div id="wizard-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(52,211,153,.55)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">🧭 MultiClaude Kurulum</h3><button onclick="finishWizard()" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div style="font-size:11.5px;color:var(--mute);line-height:1.45">En iyi deneyim ve kesintisiz limit bildirimleri için aşağıdaki izinleri kontrol et:</div>
+      <div id="wizard-steps" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button onclick="finishWizard()" class="btn-full tap" style="background:var(--em);color:#06281c">Tamam, Başla</button>
+    </div>
+  </div>
+
+  <div id="parser-modal" class="modal-bg hidden">
+    <div class="modal-box" style="border-color:rgba(251,191,36,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Metinden Saat Algıla</h3><button onclick="closeModal('parser-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <select id="parser-slot" class="inp"></select>
+      <textarea id="parser-text" rows="3" placeholder="Limit uyarısı metnini yapıştır (07:40 / 7:40 AM)" class="inp"></textarea>
+      <button onclick="runParser()" class="btn-full tap" style="background:var(--amb);color:#000">Saati Ayrıştır &amp; Sayacı Kur</button>
+    </div>
+  </div>
+
+  <div id="timer-modal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center"><h3 id="timer-title" class="ebold" style="margin:0;font-size:14px"></h3><button onclick="closeModal('timer-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div class="flex gap-2">
+        <input id="timer-clock" type="time" value="07:40" class="inp inp-card mono" style="flex:1;font-size:14px">
+        <button onclick="timerSetClock()" class="tap bold" style="padding:0 16px;border-radius:12px;background:#059669;color:#fff;font-size:12px">Kur</button>
+      </div>
+      <button onclick="timerSetSeconds(10)" class="btn-full tap" style="background:rgba(217,119,87,.2);border:1px solid rgba(217,119,87,.4);color:var(--acc)">10 saniyelik bildirim testi</button>
+      <button onclick="timerClear()" class="btn-full tap" style="background:rgba(52,211,153,.1);color:var(--em)">Limiti Kaldır</button>
+    </div>
+  </div>
+
+  <div id="tag-modal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center"><h3 id="tag-title" class="ebold" style="margin:0;font-size:14px">Düzenle</h3><button onclick="closeModal('tag-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <input id="tag-name" maxlength="20" placeholder="Hesap adı" class="inp">
+      <input id="tag-tag" maxlength="24" placeholder="Proje etiketi" class="inp">
+      <input id="tag-icon" placeholder="Simge (emoji, isteğe bağlı)" class="inp">
+      <label class="set-row">
+        <span style="font-size:11.5px"><b>Birleşik Sıralı Sohbet havuzuna dahil</b></span>
+        <input id="tag-pool" type="checkbox" class="chk">
+      </label>
+      <div id="tag-colors" class="flex gap-2" style="padding:4px 0"></div>
+      <button onclick="saveTag()" class="btn-full tap" style="background:var(--acc);color:#fff">Kaydet</button>
+    </div>
+  </div>
+
+  <div id="history-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(251,191,36,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Analitik &amp; Geçmiş</h3><button onclick="closeModal('history-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div id="summary" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
+      <div id="health-stats" style="display:flex;flex-direction:column;gap:4px;font-size:10.5px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
+      <div id="history-list" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px"></div>
+    </div>
+  </div>
+
+  <div id="notes-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(217,119,87,.4)">
+      <div class="flex justify-between items-center gap-2">
+        <h3 class="ebold" style="margin:0;font-size:14px">Bildirimler</h3>
+        <div class="flex gap-15">
+          <button onclick="notesReadAll()" class="tap bold" style="padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:10px;color:#6ee7b7">Okundu</button>
+          <button onclick="notesClear()" class="tap bold" style="padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:10px;color:#fda4af">Temizle</button>
+          <button onclick="closeModal('notes-modal')" style="color:var(--mute);padding:4px 8px">✕</button>
+        </div>
+      </div>
+      <div id="notes-list" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px"></div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(56,189,248,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Ayarlar</h3><button onclick="closeModal('settings-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div class="set-box">
+        <b style="font-size:12px">Dosya &amp; Galeri İzinleri</b>
+        <button id="set-allfiles" onclick="NA&&NA.requestAllFiles&&NA.requestAllFiles()" class="btn-full tap" style="background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.3);color:var(--sky);font-size:11px">Tüm dosyalara erişim izni ver</button>
+        <button id="set-mediaperm" onclick="NA&&NA.requestMediaPerm&&NA.requestMediaPerm()" class="btn-full tap" style="background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.3);color:var(--em);font-size:11px">Fotoğraf / Galeri izni ver</button>
+      </div>
+      <label class="set-row">
+        <span><b style="font-size:12px">Uygulama kilidi</b><br><span style="font-size:10px;color:var(--mute)">PIN / desen / parmak izi ister (30 sn arka plandan sonra)</span></span>
+        <input id="set-lock" type="checkbox" class="chk" onchange="setCfg('lock',this.checked)">
+      </label>
+      <label class="set-row">
+        <span><b style="font-size:12px">Ekran görüntüsünü engelle</b><br><span style="font-size:10px;color:var(--mute)">Son uygulamalar ekranında içerik gizlenir</span></span>
+        <input id="set-secure" type="checkbox" class="chk" onchange="setCfg('secure',this.checked)">
+      </label>
+      <label class="set-row">
+        <span><b style="font-size:12px">Görsel sıkıştırma</b><br><span style="font-size:10px;color:var(--mute)">600 KB üzeri fotoğrafları hızlı yükleme için küçültür</span></span>
+        <input id="set-imgcompress" type="checkbox" class="chk" onchange="setCfg('imgcompress',this.checked)">
+      </label>
+      <label class="set-row">
+        <span><b style="font-size:12px">Ekran görüntüsü asistanı</b><br><span style="font-size:10px;color:var(--mute)">Yeni ekran görüntüsünü Sıralı Sohbete eklemeyi önerir</span></span>
+        <input id="set-sswatch" type="checkbox" class="chk" onchange="setCfg('sswatch',this.checked)">
+      </label>
+      <div class="set-box">
+        <b style="font-size:12px">Gizli Mod (Sahte PIN)</b>
+        <div class="flex gap-15">
+          <input id="set-decoy-pin" type="password" inputmode="numeric" placeholder="Sahte PIN belirle (boş=kapalı)" class="inp inp-card mono" style="flex:1">
+          <button onclick="saveDecoyPin()" class="tap bold" style="padding:0 12px;border-radius:10px;background:var(--acc);color:#fff;font-size:11px">Kaydet</button>
+        </div>
+        <div id="set-decoy-status" style="font-size:10px;color:var(--mute)"></div>
+      </div>
+      <div class="set-row">
+        <span class="bold" style="font-size:12px">Tema &amp; Dil</span>
+        <div class="flex gap-15">
+          <select id="set-theme" onchange="setTheme(this.value)" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:11px">
+            <option value="warm">Claude Warm</option>
+            <option value="oled">OLED Siyah</option>
+            <option value="nord">Nord Gece</option>
+            <option value="gemini">Gemini Koyu</option>
+          </select>
+          <select id="set-lang" onchange="setLang(this.value)" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:11px">
+            <option value="tr">TR</option>
+            <option value="en">EN</option>
+          </select>
+        </div>
+      </div>
+      <div class="set-row">
+        <span class="bold" style="font-size:12px">Hesap sayısı</span>
+        <div class="flex items-center gap-3">
+          <button onclick="setCount(-1)" class="tap bold" style="width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--line)">−</button>
+          <b id="set-count" class="mono">6</b>
+          <button onclick="setCount(1)" class="tap bold" style="width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--line)">+</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <span><b style="font-size:12px">Bellek havuzu (canlı WebView)</b><br><span style="font-size:10px;color:var(--mute)">RAM koruması için aynı anda açık tutulacak oturum</span></span>
+        <div class="flex items-center gap-2">
+          <button onclick="setMaxLive(-1)" class="tap bold" style="width:28px;height:28px;border-radius:8px;background:var(--card);border:1px solid var(--line)">−</button>
+          <b id="set-maxlive" class="mono">4</b>
+          <button onclick="setMaxLive(1)" class="tap bold" style="width:28px;height:28px;border-radius:8px;background:var(--card);border:1px solid var(--line)">+</button>
+        </div>
+      </div>
+      <label class="set-row">
+        <span><b style="font-size:12px">İndirme yöntemi</b><br><span style="font-size:10px;color:var(--mute)">Harici: FDM/IDM/ADM'ye gönderir</span></span>
+        <select id="set-dl" onchange="if(NA)NA.setDownloadMode(this.value)" class="inp inp-card" style="width:auto;padding:5px 8px;font-size:11px">
+          <option value="ask">Her seferinde sor</option><option value="builtin">Telefona indir</option><option value="external">Harici uygulama</option>
+        </select>
+      </label>
+      <button id="set-exact" onclick="exactPerm()" class="btn-full tap" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--amb);font-size:11px"></button>
+      <div class="set-box">
+        <b style="font-size:12px">Alarm sağlığı</b>
+        <label class="flex items-center justify-between gap-3"><span style="font-size:10.5px">Güvenilir alarm modu <span style="color:var(--mute)">(pil tasarrufundan etkilenmez)</span></span><input id="set-alarmclock" type="checkbox" class="chk" onchange="setCfg('alarmclock',this.checked)"></label>
+        <button id="set-battery" onclick="NA&&NA.requestBattery()" class="btn-full tap" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--amb);font-size:11px"></button>
+        <div id="set-health" style="font-size:10px;color:var(--mute)"></div>
+      </div>
+      <label class="set-row">
+        <span><b style="font-size:12px">Yanıt bitti bildirimi</b><br><span style="font-size:10px;color:var(--mute)">Arka plandaki hesap yanıtı bitirince haber verir</span></span>
+        <input id="set-gen" type="checkbox" class="chk" onchange="setCfg('gennotify',this.checked)">
+      </label>
+      <div class="set-box">
+        <b style="font-size:12px">Bildirim sesleri</b>
+        <div class="flex items-center justify-between gap-2">
+          <span style="font-size:11px">Limit açıldı sesi</span>
+          <select id="set-sound-reset" onchange="NA&&NA.setSoundMode('reset',this.value)" class="inp inp-card" style="width:auto;padding:4px 8px;font-size:11px">
+            <option value="default">Varsayılan</option><option value="alarm">Alarm</option><option value="ring">Zil</option><option value="silent">Sessiz / Titreşim</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span style="font-size:11px">Yanıt bitti sesi</span>
+          <select id="set-sound-done" onchange="NA&&NA.setSoundMode('done',this.value)" class="inp inp-card" style="width:auto;padding:4px 8px;font-size:11px">
+            <option value="default">Varsayılan</option><option value="alarm">Alarm</option><option value="ring">Zil</option><option value="silent">Sessiz / Titreşim</option>
+          </select>
+        </div>
+      </div>
+      <div class="set-box">
+        <b style="font-size:12px">Prompt Şablonları</b>
+        <textarea id="set-prompts" rows="3" placeholder="Her satıra bir şablon (Başlık|Metin)" class="inp inp-card mono" style="font-size:10.5px"></textarea>
+        <button onclick="savePromptsCfg()" class="btn-full tap" style="background:rgba(255,255,255,.08);color:#fff;font-size:11px">Şablonları Kaydet</button>
+      </div>
+      <div class="set-box">
+        <b style="font-size:12px">Dış uygulama bağlantısı (Tasker / MacroDroid)</b>
+        <div class="flex gap-15">
+          <input id="set-token" readonly class="inp inp-card mono" style="flex:1;min-width:0;font-size:11px">
+          <button onclick="copyToken()" class="tap bold" style="padding:0 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:10px">Kopyala</button>
+          <button onclick="newToken()" class="tap bold" style="padding:0 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:10px;color:#fda4af">Yenile</button>
+        </div>
+        <pre id="set-auto-doc" style="font-size:9.5px;color:var(--mute);white-space:pre-wrap;margin:0"></pre>
+      </div>
+      <div class="set-box">
+        <b style="font-size:12px">Güncelleme</b>
+        <input id="set-repo" placeholder="GitHub deposu (kullanıcı/depo)" class="inp inp-card">
+        <input id="set-ghtoken" type="password" placeholder="Özel depo için erişim anahtarı (isteğe bağlı)" class="inp inp-card">
+        <div class="flex gap-15">
+          <button onclick="saveUpdateCfg()" class="tap bold" style="flex:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.06);font-size:11px">Kaydet</button>
+          <button onclick="checkUpdate(true)" class="tap bold" style="flex:1;padding:8px;border-radius:10px;background:var(--acc);color:#fff;font-size:11px">Şimdi denetle</button>
+        </div>
+        <div id="set-update" style="font-size:10.5px;color:var(--mute)"></div>
+      </div>
+      <button onclick="closeModal('settings-modal');openWizard()" class="btn-full tap" style="background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:var(--em)">🧭 Kurulum Sihirbazını Aç</button>
+      <div class="set-box">
+        <b style="font-size:12px">Tanılama</b>
+        <pre id="set-diag" class="mono" style="font-size:10px;color:var(--mute);white-space:pre-wrap;margin:0"></pre>
+        <button onclick="copyDiag()" class="btn-full tap" style="background:rgba(255,255,255,.06);font-size:11px">Tanılama bilgisini kopyala</button>
+      </div>
+      <div class="set-box">
+        <b style="font-size:12px">Yedek</b>
+        <div class="flex gap-15">
+          <button onclick="backupCopy()" class="tap bold" style="flex:1;padding:9px;border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font-size:11px">Panoya kopyala</button>
+          <button onclick="backupFile()" class="tap bold" style="flex:1;padding:9px;border-radius:10px;background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.4);color:var(--em);font-size:11px">.json Kaydet</button>
+        </div>
+        <textarea id="set-restore" rows="2" placeholder="Yedek metnini buraya yapıştır" class="inp inp-card"></textarea>
+        <button onclick="restoreBackup()" class="btn-full tap" style="background:var(--acc);color:#fff;font-size:11px">Yedekten yükle</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu-modal" class="modal-bg hidden">
+    <div class="modal-box" style="border-color:rgba(56,189,248,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Menü</h3><button onclick="closeModal('menu-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div class="grid2">
+        <button onclick="closeModal('menu-modal');openUnified()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid rgba(52,211,153,.4);font-size:12px;color:var(--em)">💬 Sıralı Sohbet</button>
+        <button onclick="closeModal('menu-modal');openModal('history-modal');renderHistory()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--amb)">📊 Analitik &amp; Geçmiş</button>
+        <button onclick="openFiles()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--em)">📁 İndirilenler</button>
+        <button onclick="openTerm()" class="tap bold" style="padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--sky)">⌨ Terminal</button>
+      </div>
+      <button onclick="openSettings()" class="btn-full tap" style="background:var(--card);border:1px solid var(--line);color:#fff">⚙ Ayarlar</button>
+    </div>
+  </div>
+
+  <div id="fsmenu-modal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Bu hesap</h3><button onclick="closeModal('fsmenu-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <button onclick="closeModal('fsmenu-modal');toggleFocusMode(true)" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">🎯 Tam ekran odak modu (çubuğu gizle)</button>
+      <button onclick="closeModal('fsmenu-modal');fsNewChat()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">✨ Yeni sohbet başlat (claude.ai/new)</button>
+      <button onclick="fsShowChats()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">💬 Hesaptaki son sohbetler</button>
+      <button onclick="fsToggleFind()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">🔍 Sayfada ara</button>
+      <button onclick="fsTogglePrompts()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">⚡ Hızlı prompt şablonları</button>
+      <button onclick="fsToggleDesktop()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">🖥 Masaüstü / Mobil görünüm</button>
+      <button onclick="fsExport()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">⤓ Sohbeti Markdown (.md) kaydet</button>
+      <button onclick="fsFloat()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">⧉ Yüzen pencerede aç</button>
+      <button onclick="fsPin()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">📌 Ana ekrana kısayol ekle</button>
+      <button onclick="closeModal('fsmenu-modal');reloadFS()" class="btn-full tap text-left" style="background:var(--card);border:1px solid var(--line)">↻ Sayfayı yenile</button>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(217,119,87,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">Hangi hesaba gönderilsin?</h3><button onclick="closeModal('share-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div id="share-prev" style="font-size:10.5px;color:var(--mute);padding:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;max-height:96px;overflow-y:auto"></div>
+      <button onclick="shareToUnified()" class="btn-full tap" style="background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.45);color:var(--em)">💬 Birleşik Sıralı Sohbete Gönder</button>
+      <div id="share-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <div id="files-modal" class="modal-bg hidden">
+    <div class="modal-box nos" style="border-color:rgba(52,211,153,.4)">
+      <div class="flex justify-between items-center"><h3 class="ebold" style="margin:0;font-size:14px">İndirilenler</h3><button onclick="closeModal('files-modal')" style="color:var(--mute);padding:4px 8px">✕</button></div>
+      <div id="files-list" style="display:flex;flex-direction:column;gap:6px;font-size:10.5px"></div>
+    </div>
+  </div>
+
+  <!-- TERMUX TERMINAL -->
+  <div id="term" class="hidden fix flex-col" style="z-index:44;background:var(--bg)">
+    <div class="flex items-center gap-2 shrink-0" style="padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2)">
+      <button onclick="closeTerm()" class="fs-btn tap">‹ Geri</button>
+      <div class="flex-1 min-w-0"><div class="ebold" style="font-size:12px">Terminal • Termux</div><div id="term-acct" class="mono" style="font-size:10px;color:var(--mute)">hesap: yok</div></div>
+      <button onclick="NA&&NA.termuxOpen()" class="fs-btn tap" style="color:var(--sky)">Termux'u aç</button>
+    </div>
+    <div id="term-setup" class="hidden" style="padding:8px 12px;font-size:10.5px;background:rgba(251,191,36,.1);border-bottom:1px solid rgba(251,191,36,.3);color:#fde68a"></div>
+    <div id="term-out" class="flex-1 over-y nos mono" style="padding:12px;font-size:11px;line-height:1.5;user-select:text"></div>
+    <div id="term-quick" class="flex gap-15 over-x nos shrink-0" style="padding:4px 12px 0"></div>
+    <div class="flex items-center gap-2 shrink-0" style="padding:10px 12px;border-top:1px solid var(--line)">
+      <button onclick="termHist(-1)" class="fs-btn tap">↑</button>
+      <input id="term-in" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="komut (örn: ls, hesap 2)" class="inp inp-card mono" onkeydown="if(event.key==='Enter')termSend()">
+      <button onclick="termSend()" class="tap ebold shrink-0" style="padding:9px 14px;border-radius:12px;background:var(--acc);color:#fff;font-size:12px">Çalıştır</button>
+    </div>
+  </div>
+
+  <div id="toast"><div id="toast-t"></div></div>
+</div>
+
+<script>
+const NA = window.AndroidBridge || null;
+const KEY = 'multiclaude.v2';
+const DECOY_KEY = 'multiclaude.decoy';
+const LEGACY_KEY = 'csb6.v1';
+let activeKey = KEY;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clockOf = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const hms = s => { s = Math.max(0, Math.floor(s)); return pad(Math.floor(s/3600)) + ':' + pad(Math.floor(s%3600/60)) + ':' + pad(s%60); };
+
+const COLORS = ['#D97757','#34D399','#38BDF8','#A78BFA','#F472B6','#FBBF24','#2DD4BF','#FB7185'];
+const DEFAULT_PROMPTS = [
+  { label: 'Özetle', text: 'Bunu kısa ve net maddeler halinde özetle:\n' },
+  { label: 'Kodu İncele', text: 'Aşağıdaki kodu hata, güvenlik ve performans açısından incele:\n' },
+  { label: 'Hata Ayıkla', text: 'Bu hatanın kök nedenini bul ve düzeltilmiş kodu ver:\n' },
+  { label: 'Devam Et', text: 'Kaldığımız yerden devam et, eksik kalan kısmı tamamla.' }
+];
+const mk = i => ({ id: i, code: 'S' + pad(i), name: 'Hesap ' + i, tag: 'Genel', color: COLORS[(i - 1) % 8], icon: '', resetAt: 0, lastUsed: 0, unlockedFx: false, inPool: true, loggedIn: null, stats: { sent: 0, limits: 0, errors: 0 } });
+const mkThread = (title) => ({ id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title: title || 'Yeni Konuşma', msgs: [], slotSeen: {}, slotUrls: {}, lastSlotId: 0, sysPrompt: '', projectBrief: '', draft: '', updatedAt: Date.now() });
+
+function defaults() {
+  const th = mkThread('Genel Sohbet');
+  return {
+    slots: [1,2,3,4,5,6].map(mk),
+    history: [], recent: [], days: {}, filter: '',
+    theme: 'warm', lang: 'tr', projPath: '~',
+    prompts: DEFAULT_PROMPTS,
+    onboarded: false,
+    unified: { mode: 'rr', rrIdx: 0, pinId: 1, tagFilter: '', autoContinue: true, queue: [], activeId: th.id, threads: [th] }
+  };
+}
+
+function loadStateFrom(k) {
+  let obj = null;
+  try {
+    const rawNative = (NA && NA.loadUnifiedData) ? NA.loadUnifiedData(k) : '';
+    if (rawNative) obj = JSON.parse(rawNative);
+  } catch (e) { obj = null; }
+  if (!obj) {
+    try {
+      obj = JSON.parse(localStorage.getItem(k)) || (k === KEY ? JSON.parse(localStorage.getItem(LEGACY_KEY)) : null) || defaults();
+    } catch (e) { obj = defaults(); }
+  }
+  if (!obj.slots || obj.slots.length < 1) obj = defaults();
+  obj.slots.forEach(x => {
+    if (!x.color) x.color = COLORS[(x.id - 1) % 8];
+    if (x.inPool === undefined) x.inPool = true;
+    if (x.loggedIn === undefined) x.loggedIn = null;
+    if (!x.stats) x.stats = { sent: 0, limits: 0, errors: 0 };
+  });
+  obj.days = obj.days || {}; obj.filter = obj.filter || '';
+  obj.theme = obj.theme || 'warm'; obj.lang = obj.lang || 'tr'; obj.projPath = obj.projPath || '~';
+  obj.prompts = Array.isArray(obj.prompts) && obj.prompts.length ? obj.prompts : DEFAULT_PROMPTS;
+  if (!obj.unified) obj.unified = { mode: 'rr', rrIdx: 0, pinId: obj.slots[0].id, tagFilter: '', queue: [], threads: [] };
+  if (!Array.isArray(obj.unified.queue)) obj.unified.queue = [];
+  if (obj.unified.autoContinue === undefined) obj.unified.autoContinue = true;
+  if (!Array.isArray(obj.unified.threads) || !obj.unified.threads.length) {
+    const th = mkThread('Genel Sohbet');
+    if (Array.isArray(obj.unified.msgs) && obj.unified.msgs.length) {
+      th.msgs = obj.unified.msgs;
+      th.slotSeen = obj.unified.slotSeen || {};
+    }
+    obj.unified.threads = [th];
+    obj.unified.activeId = th.id;
+  }
+  if (!obj.unified.activeId || !obj.unified.threads.some(t => t.id === obj.unified.activeId)) {
+    obj.unified.activeId = obj.unified.threads[0].id;
+  }
+  return obj;
+}
+let S = loadStateFrom(activeKey);
+const activeThread = () => S.unified.threads.find(t => t.id === S.unified.activeId) || S.unified.threads[0];
+const save = () => {
+  const j = JSON.stringify(S);
+  try { localStorage.setItem(activeKey, j); } catch (e) {}
+  if (NA && NA.saveUnifiedData) { try { NA.saveUnifiedData(activeKey, j); } catch (e) {} }
+  publish();
+};
+function publish() {
+  if (NA) {
+    try {
+      NA.publishState(JSON.stringify(S.slots.map(x => ({ id: x.id, code: x.code, name: x.name, resetAt: x.resetAt, color: x.color, icon: x.icon || '' }))));
+    } catch (e) {}
+  }
+}
+const slot = id => S.slots.find(s => s.id === id);
+const isLimited = s => s && s.resetAt > Date.now();
+let notes = [];
+let fsId = null, tModal = null, tagModal = null, bannerSlot = null;
+
+// ---- Metinden saat ayrıştırma ----
+function parseTime(t) {
+  let m = t.match(/\b(\d{1,2}):([0-5]\d)\s*(AM|PM)\b/i);
+  if (m) {
+    let h = +m[1]; const p = m[3].toUpperCase();
+    if (h < 1 || h > 12) return null;
+    if (p === 'PM' && h < 12) h += 12;
+    if (p === 'AM' && h === 12) h = 0;
+    return pad(h) + ':' + m[2];
+  }
+  m = t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  return m ? pad(+m[1]) + ':' + m[2] : null;
+}
+function nextEpoch(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  if (d <= new Date()) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+// ---- Günlük mesaj sayacı ----
+const today = () => new Date().toDateString();
+const cnt = s => (s && s.cntDay === today() ? (s.cnt || 0) : 0);
+function bumpFor(id) {
+  const s = slot(id); if (!s) return;
+  if (s.cntDay !== today()) { s.cntDay = today(); s.cnt = 0; }
+  s.cnt++;
+  s.stats = s.stats || { sent: 0, limits: 0, errors: 0 };
+  s.stats.sent++;
+  const d = today(); S.days[d] = S.days[d] || {}; S.days[d][s.id] = (S.days[d][s.id] || 0) + 1;
+  const ks = Object.keys(S.days).sort((a, b) => new Date(a) - new Date(b));
+  while (ks.length > 35) delete S.days[ks.shift()];
+  save();
+}
+function bump() { if (!fsId) return; bumpFor(fsId); renderFS(); renderGrid(); }
+
+// ---- Limit ----
+function setLimit(id, epoch, note) {
+  const s = slot(id); if (!s) return;
+  s.resetAt = epoch;
+  s.stats = s.stats || { sent: 0, limits: 0, errors: 0 };
+  s.stats.limits++;
+  S.history.unshift({ code: s.code, name: s.name, reset: clockOf(epoch), at: clockOf(Date.now()), note });
+  S.history = S.history.slice(0, 30);
+  if (NA) NA.schedule(id, epoch, s.code + ' • ' + s.name + ' aktif!', clockOf(epoch) + ' yenileme saati geldi.');
+  save(); renderAll(); if (fsId === id) renderFS(); renderUnifiedQueue();
+}
+function clearLimit(id) {
+  const s = slot(id); if (!s) return;
+  s.resetAt = 0; s.unlockedFx = true;
+  if (NA) NA.cancel(id);
+  save(); renderAll(); if (fsId === id) renderFS(); renderUnifiedQueue();
+  setTimeout(() => { s.unlockedFx = false; renderGrid(); }, 2000);
+}
+
+// ---- Yönlendirici ----
+function visibleSlots() { const v = S.filter ? S.slots.filter(x => x.tag === S.filter) : S.slots; return v.length ? v : S.slots; }
+function isReady(s) { return s && !isLimited(s) && s.loggedIn === true; }
+function pickBest(exclude) {
+  const pool = visibleSlots();
+  const free = pool.filter(s => isReady(s) && s.id !== exclude).sort((a, b) => a.lastUsed - b.lastUsed);
+  if (free.length) return { mode: 'free', s: free[0] };
+  const unchecked = pool.filter(s => !isLimited(s) && s.loggedIn !== false && s.id !== exclude);
+  if (unchecked.length) return { mode: 'open', s: unchecked[0] };
+  const lim = pool.filter(isLimited).sort((a, b) => a.resetAt - b.resetAt);
+  return { mode: 'wait', s: lim[0] || pool[0] };
+}
+function setFilter(t) { S.filter = t; save(); renderAll(); }
+function renderChips() {
+  const tags = [...new Set(S.slots.map(x => x.tag))];
+  if (S.filter && !tags.includes(S.filter)) S.filter = '';
+  $('chips').innerHTML = tags.length < 2 ? '' : ['', ...tags].map(t =>
+    `<button onclick="setFilter(${JSON.stringify(t).replace(/"/g, '&quot;')})" class="chip tap ${S.filter === t ? 'active' : ''}">${t ? esc(t) : 'Tümü'}</button>`).join('');
+}
+function renderRouter() {
+  const p = pickBest(), main = $('router-main'), sub = $('router-sub');
+  if (p.mode === 'free') {
+    main.textContent = p.s.code + ' • ' + p.s.name;
+    sub.style.color = '#6ee7b7';
+    sub.textContent = 'En az kullanılan müsait hesap • ' + p.s.tag;
+  } else if (p.mode === 'open') {
+    main.textContent = p.s.code + ' • ' + p.s.name;
+    sub.style.color = '#fde68a';
+    sub.textContent = p.s.loggedIn === false ? 'Giriş gerekli • dokun ve aç' : 'Oturum henüz açılmadı • kontrol için dokun';
+  } else {
+    main.textContent = 'En erken: ' + p.s.code + ' • ' + clockOf(p.s.resetAt);
+    sub.style.color = '#fde68a';
+    sub.textContent = 'Tümü limitli • Kalan ' + hms((p.s.resetAt - Date.now()) / 1000);
+  }
+  const uNext = pickUnifiedSlot();
+  $('unified-sub').textContent = uNext
+    ? 'Sıradaki: ' + uNext.code + ' • ' + uNext.name + ' (' + unifiedPool().length + ' hesap hazır)'
+    : 'Tüm havuz hesapları limitli';
+}
+function launchBest() { openFS(pickBest().s.id); }
+
+// ---- Render ----
+function renderGrid() {
+  $('grid').innerHTML = visibleSlots().map(s => {
+    const lim = isLimited(s);
+    const needLogin = s.loggedIn === false;
+    const unverified = s.loggedIn == null;
+    const badge = lim
+      ? '<span class="pill-lim">Limitli</span>'
+      : (needLogin
+        ? '<span class="pill-lim" style="background:rgba(251,191,36,.15);color:#fde68a;border-color:rgba(251,191,36,.4)">Giriş Gerekli</span>'
+        : (unverified
+          ? '<span class="pill-ok" style="background:rgba(156,154,146,.14);color:var(--mute);border-color:var(--line)">Açılmadı</span>'
+          : '<span class="pill-ok">Müsait</span>'));
+    const statusBox = lim
+      ? `<div class="lim-box mono">
+          <div class="flex justify-between"><span style="color:#fecdd3">Kalan</span><b id="cd-${s.id}" style="color:var(--rose)">${hms((s.resetAt - Date.now())/1000)}</b></div>
+          <div class="bold" style="font-size:9.5px;color:var(--amb)">${clockOf(s.resetAt)}'ta aktif</div></div>`
+      : (needLogin
+        ? `<div class="ok-box mono" style="color:var(--amb)">Oturum açık değil • Giriş yap</div>`
+        : (unverified
+          ? `<div class="ok-box mono">Henüz açılmadı • dokun</div>`
+          : `<div class="ok-box mono">Hazır • bugün ${cnt(s)} mesaj</div>`));
+    return `<div onclick="openFS(${s.id})" style="border-top:3px solid ${s.color}" class="slot-card tap ${lim ? 'lim' : ''} ${s.unlockedFx ? 'unlocked' : ''}">
+      <div class="flex items-center justify-between" style="margin-bottom:4px">
+        <span class="mono ebold" style="font-size:10px">${s.code}${s.inPool === false ? ' <span style="color:var(--mute)">(dışı)</span>' : ''}</span>
+        ${unread(s.id) ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--acc);color:#fff">🔔 ${unread(s.id)}</span>` : ''}
+        ${badge}
+      </div>
+      <div class="bold truncate" style="font-size:12px">${s.icon ? s.icon + ' ' : ''}${esc(s.name)}</div>
+      <button onclick="openTag(event,${s.id})" class="tag-btn truncate">${esc(s.tag)} ✎</button>
+      ${statusBox}
+      <div class="card-foot">
+        <div class="flex gap-1">
+          <button onclick="openTimer(event,${s.id})" class="btn-sm btn-ghost">Sayaç</button>
+          <button onclick="startSlot(event,${s.id})" class="btn-sm btn-acc">${needLogin ? 'Giriş Yap' : (unverified ? 'Aç' : 'Başlat')}</button>
+        </div>
+        <button onclick="wipe(event,${s.id})" class="btn-wipe">Oturumu Sıfırla (çıkış)</button>
+      </div></div>`;
+  }).join('');
+  const free = S.slots.filter(isReady).length;
+  $('stat').textContent = free + '/' + S.slots.length + ' müsait';
+}
+function renderDock() {
+  $('dock').innerHTML = S.recent.map(id => { const s = slot(id); if (!s) return '';
+    return `<button onclick="openFS(${id})" class="dock-item tap">
+      <span class="dot ${isLimited(s) ? 'dot-lim' : 'dot-ok'}"></span>
+      <span class="mono bold" style="font-size:10px">${s.code}</span>
+      <span class="truncate" style="font-size:9.5px;color:var(--mute);max-width:54px">${esc(s.name)}</span></button>`; }).join('');
+}
+function renderAll() { renderGrid(); renderRouter(); renderDock(); renderChips(); }
+
+// ---- Tam ekran (yerel WebView) ----
+function syncNative() {
+  if (!NA || !fsId) return;
+  NA.showSession(fsId, $('fs-head').getBoundingClientRect().bottom);
+}
+new ResizeObserver(() => { if (fsId) syncNative(); }).observe($('fs-head'));
+
+function openFS(id) {
+  closeUnified();
+  fsId = id; const s = slot(id); if (!s) return;
+  s.lastUsed = Date.now();
+  if (NA) NA.markRead(id);
+  S.recent = [id, ...S.recent.filter(x => x !== id)].slice(0, 5); save();
+  $('fs').classList.remove('hidden');
+  $('fs-preview').classList.toggle('hidden', !!NA); $('fs-preview').classList.toggle('flex', !NA);
+  renderFS(); renderDock();
+  requestAnimationFrame(syncNative);
+}
+function toggleFocusMode(on) {
+  $('fs-head').classList.toggle('hidden', on);
+  $('fs-focus-pill').classList.toggle('hidden', !on);
+  requestAnimationFrame(syncNative);
+}
+function fsNewChat() {
+  if (NA && fsId) NA.loadUrl(fsId, 'https://claude.ai/new');
+}
+function fsShowChats() {
+  closeModal('fsmenu-modal');
+  if (!NA || !fsId) return toast('Yalnızca APK içinde çalışır');
+  const s = slot(fsId);
+  $('slotchats-title').textContent = '💬 ' + (s ? s.code + ' • ' : '') + 'Son Sohbetler';
+  $('slotchats-list').innerHTML = '<div class="text-center" style="color:var(--mute);padding:16px">Yükleniyor…</div>';
+  openModal('slotchats-modal');
+  NA.getSlotChats(fsId);
+}
+window.onNativeSlotChats = (id, raw) => {
+  let arr = [];
+  try { arr = JSON.parse(raw) || []; } catch (e) {}
+  $('slotchats-list').innerHTML = arr.length
+    ? arr.map(c => `<button onclick="closeModal('slotchats-modal');if(NA)NA.loadUrl(${id},${JSON.stringify(c.url).replace(/"/g, '&quot;')})" class="w-full text-left tap" style="padding:9px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div class="bold truncate" style="color:#fff">${esc(c.title)}</div><div class="mono truncate" style="font-size:9.5px;color:var(--mute)">${esc(c.url)}</div></button>`).join('')
+    : '<div class="text-center" style="color:var(--mute);padding:16px">Kenar çubuğunda sohbet bulunamadı (önce oturumu açın).</div>';
+};
+function closeFS() {
+  toggleFocusMode(false);
+  if (NA && fsId) NA.findInPage(fsId, '');
+  fsId = null; $('fs').classList.add('hidden');
+  $('fs-find').classList.add('hidden'); $('fs-prompts').classList.add('hidden');
+  if (NA) NA.hideSession();
+  renderAll();
+}
+function renderFS() {
+  const s = slot(fsId); if (!s) return;
+  $('fs-title').textContent = (s.icon ? s.icon + ' ' : '') + s.code + ' • ' + s.name;
+  $('fs-tag').textContent = s.tag;
+  $('fs-count').textContent = '💬 ' + cnt(s) + ' +1';
+  const st = $('fs-state'), lim = isLimited(s);
+  st.style.color = lim ? 'var(--rose)' : 'var(--em)';
+  st.textContent = lim ? clockOf(s.resetAt) + "'ta aktif • " + hms((s.resetAt - Date.now())/1000) : 'Müsait';
+  $('fs-switch').innerHTML = S.slots.map(x => `<button onclick="openFS(${x.id})" class="fs-pill ${x.id === fsId ? 'active' : ''}"><span class="dot ${isLimited(x) ? 'dot-lim' : 'dot-ok'}"></span>${x.code}</button>`).join('');
+  if (lim) $('fs-panel').classList.remove('hidden');
+}
+function togglePanel() { $('fs-panel').classList.toggle('hidden'); }
+function reloadFS() { if (NA && fsId) NA.reload(fsId); }
+function fsGo() {
+  const u = $('fs-url').value.trim();
+  if (!u.startsWith('https://')) return toast('https:// ile başlayan bağlantı yapıştır');
+  if (NA && fsId) NA.loadUrl(fsId, u); $('fs-url').value = ''; $('fs-panel').classList.add('hidden');
+}
+function fsParse() {
+  const t = parseTime($('fs-limit-text').value);
+  if (!t) return toast('Metinde saat bulunamadı (örn. 07:40)');
+  setLimit(fsId, nextEpoch(t), 'Metinden algılandı'); $('fs-limit-text').value = '';
+  toast(t + ' için sayaç kuruldu');
+}
+function fsToggleFind() {
+  closeModal('fsmenu-modal');
+  $('fs-find').classList.toggle('hidden');
+  if (!$('fs-find').classList.contains('hidden')) $('fs-find-q').focus();
+  else closeFind();
+}
+function closeFind() { $('fs-find').classList.add('hidden'); $('fs-find-q').value = ''; if (NA && fsId) NA.findInPage(fsId, ''); }
+function fsTogglePrompts() {
+  closeModal('fsmenu-modal');
+  const el = $('fs-prompts');
+  el.innerHTML = S.prompts.map((p, i) => `<button onclick="useFsPrompt(${i})" class="chip tap">${esc(p.label)}</button>`).join('');
+  el.classList.toggle('hidden');
+}
+function useFsPrompt(i) {
+  const p = S.prompts[i]; if (!p || !fsId) return;
+  if (NA) NA.injectPrompt(fsId, p.text);
+  $('fs-prompts').classList.add('hidden');
+}
+function fsToggleDesktop() {
+  closeModal('fsmenu-modal');
+  if (!NA || !fsId) return;
+  const on = NA.toggleDesktop(fsId);
+  toast(on ? 'Masaüstü görünümü açıldı' : 'Mobil görünüme dönüldü');
+}
+
+// ---- Devret (Handoff) ----
+let pendingHandoff = null;
+function handoff() {
+  const cur = slot(fsId), p = pickBest(fsId);
+  if (p.mode !== 'free') return toast('Müsait başka hesap yok. En erken ' + p.s.code + ' (' + clockOf(p.s.resetAt) + ')');
+  if (NA) { pendingHandoff = { from: cur.id, to: p.s.id }; NA.grabContext(fsId); setTimeout(() => { if (pendingHandoff) window.onNativeContext(''); }, 2500); }
+  else doHandoff(cur, p.s, '');
+}
+window.onNativeContext = txt => { const h = pendingHandoff; pendingHandoff = null; if (h) doHandoff(slot(h.from), slot(h.to), txt); };
+function doHandoff(cur, to, ctx) {
+  to.tag = cur.tag; save();
+  const clean = (ctx || '').replace(/[ \t]+\n/g, '\n').trim().slice(-1200);
+  const text = `[Proje: ${cur.tag} | Kaynak: ${cur.code}] Başka bir hesaptan devam ediyorum. Önceki konuşmanın son bölümü:\n\"\"\"\n${clean}\n\"\"\"\nBuna göre kaldığımız yerden devam edelim.`;
+  if (NA) NA.copy(text); else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  openFS(to.id);
+  toast(cur.code + ' → ' + to.code + ' • devir metni kopyalandı, mesaj kutusuna yapıştır');
+}
+
+// ============================================================
+// BİRLEŞİK SIRALI SOHBET (UNIFIED SEQUENTIAL CHAT v2.5)
+// ============================================================
+let uBusyId = 0;
+let uMsgSeq = Math.floor(Date.now() % 100000000);
+let uPendingPrompt = '';
+let uTriedSlots = new Set();
+let uForcedSlotId = 0;
+let uAutoContCount = 0;
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(120, Math.max(40, el.scrollHeight)) + 'px';
+}
+
+function unifiedPool() {
+  const tf = S.unified.tagFilter || '';
+  const p = S.slots.filter(s => s.inPool !== false && !isLimited(s) && s.loggedIn === true && (!tf || s.tag === tf));
+  if (p.length) return p;
+  const fallback = S.slots.filter(s => s.inPool !== false && !isLimited(s) && s.loggedIn !== false && (!tf || s.tag === tf));
+  if (fallback.length) return fallback;
+  return S.slots.filter(s => !isLimited(s) && s.loggedIn !== false && (!tf || s.tag === tf));
+}
+
+function pickUnifiedSlot(excludeSet) {
+  const pool = unifiedPool().filter(s => !excludeSet || !excludeSet.has(s.id));
+  if (!pool.length) return null;
+  const mode = S.unified.mode || 'rr';
+  if (mode === 'pin') {
+    const pinned = pool.find(s => s.id === S.unified.pinId);
+    if (pinned) return pinned;
+  }
+  if (mode === 'smart') {
+    return [...pool].sort((a, b) => (cnt(a) - cnt(b)) || (a.lastUsed - b.lastUsed))[0];
+  }
+  const all = S.slots;
+  const start = (S.unified.rrIdx || 0) % all.length;
+  for (let offset = 0; offset < all.length; offset++) {
+    const cand = all[(start + offset) % all.length];
+    if (pool.some(p => p.id === cand.id)) return cand;
+  }
+  return pool[0];
+}
+
+function advanceRoundRobin(usedSlotId) {
+  const idx = S.slots.findIndex(s => s.id === usedSlotId);
+  if (idx >= 0) S.unified.rrIdx = (idx + 1) % S.slots.length;
+}
+
+function saveUnifiedDraft(val) {
+  const th = activeThread();
+  if (th) { th.draft = val; try { localStorage.setItem(activeKey, JSON.stringify(S)); } catch (e) {} }
+}
+function toggleAutoContinue() {
+  S.unified.autoContinue = !S.unified.autoContinue;
+  save();
+  updateAutoContBtn();
+  toast(S.unified.autoContinue ? 'Otomatik devam: AÇIK 🔁' : 'Otomatik devam: KAPALI');
+}
+function updateAutoContBtn() {
+  const b = $('u-autocont-btn');
+  if (!b) return;
+  const on = S.unified.autoContinue !== false;
+  b.style.borderColor = on ? 'var(--em)' : 'var(--line)';
+  b.style.color = on ? 'var(--em)' : 'var(--mute)';
+  b.textContent = S.lang === 'en'
+    ? ('🔁 Auto-Continue: ' + (on ? 'ON' : 'OFF'))
+    : ('🔁 Otomatik Devam: ' + (on ? 'AÇIK' : 'KAPALI'));
+}
+function openUnified() {
+  if (fsId) closeFS();
+  $('u-mode').value = S.unified.mode || 'rr';
+  updateAutoContBtn();
+  const th = activeThread();
+  $('u-in').value = (th && th.draft) ? th.draft : '';
+  autoGrow($('u-in'));
+  $('unified').classList.remove('hidden');
+  renderUnifiedHeader();
+  renderUnifiedQueue();
+  renderUnifiedPrompts();
+  renderUnifiedFeed();
+}
+function closeUnified() { $('unified').classList.add('hidden'); renderAll(); }
+window.onNativeOpenUnified = openUnified;
+
+function renderUnifiedHeader() {
+  const th = activeThread();
+  $('u-thread-title').textContent = (th ? th.title : 'Birleşik Sohbet') + ' ▾';
+}
+
+function setUnifiedMode(m) {
+  S.unified.mode = m; save(); renderUnifiedQueue();
+}
+
+function renderUnifiedPrompts() {
+  $('u-prompts').innerHTML = S.prompts.map((p, i) =>
+    `<button onclick="insertUnifiedPrompt(${i})" class="chip tap">${esc(p.label)}</button>`).join('');
+}
+function insertUnifiedPrompt(i) {
+  const p = S.prompts[i]; if (!p) return;
+  const inp = $('u-in');
+  inp.value = p.text + inp.value;
+  autoGrow(inp);
+  inp.focus();
+}
+
+let uAttachedFiles = [];
+function openAttachSheet() {
+  openModal('attach-sheet-modal');
+}
+function takeUnifiedCamera() {
+  if (NA && NA.takeUnifiedPhoto) { NA.takeUnifiedPhoto(); return; }
+  toast('Kamera yalnızca APK içinde çalışır');
+}
+function pickUnifiedAttachment() {
+  if (NA && NA.pickUnifiedFiles) { NA.pickUnifiedFiles(); return; }
+  toast('Dosya ekleme yalnızca APK içinde çalışır');
+}
+function pickUnifiedPhoto() {
+  if (NA && NA.pickUnifiedImages) { NA.pickUnifiedImages(); return; }
+  if (NA && NA.pickUnifiedFiles) { NA.pickUnifiedFiles(); return; }
+  toast('Fotoğraf seçimi yalnızca APK içinde çalışır');
+}
+window.onNativeInAppPicker = (kind, raw, activePath, hasAll) => {
+  let arr = [];
+  try { arr = JSON.parse(raw) || []; } catch (e) {}
+  const isImg = kind === 'images';
+  $('inapp-picker-title').textContent = isImg ? '📷 Son Fotoğraflar' : (activePath ? '📁 ' + activePath : '📁 Tüm Dosyalar');
+  if ($('tab-inapp-img')) $('tab-inapp-img').style.borderColor = isImg ? 'var(--acc)' : 'var(--line)';
+  if ($('tab-inapp-file')) $('tab-inapp-file').style.borderColor = !isImg ? 'var(--acc)' : 'var(--line)';
+  const listEl = $('inapp-picker-list');
+  const permBanner = (!isImg && hasAll === false)
+    ? `<button onclick="NA&&NA.requestAllFiles&&NA.requestAllFiles()" class="btn-full tap" style="background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:var(--sky);font-size:11px;margin-bottom:4px">🔓 Tüm klasörleri görmek için dosya erişim izni ver</button>`
+    : '';
+  if (!arr.length) {
+    listEl.style.display = 'flex';
+    listEl.style.flexDirection = 'column';
+    listEl.innerHTML = permBanner + '<div class="text-center" style="color:var(--mute);padding:20px">Öğe bulunamadı.</div>';
+    openModal('inapp-picker-modal');
+    return;
+  }
+  if (isImg) {
+    listEl.style.display = 'grid';
+    listEl.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    listEl.style.gap = '6px';
+    listEl.innerHTML = arr.map(f => `<button onclick="closeModal('inapp-picker-modal');NA&&NA.attachUriToUnified(${JSON.stringify(f.uri).replace(/"/g, '&quot;')})" class="g-photo-tile tap" title="${esc(f.name)}">
+      ${f.thumb ? `<img src="${f.thumb}" loading="lazy">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px">🖼</div>`}
+    </button>`).join('');
+  } else {
+    listEl.style.display = 'flex';
+    listEl.style.flexDirection = 'column';
+    listEl.style.gap = '6px';
+    listEl.innerHTML = permBanner + arr.map(f => {
+      if (f.isDir) {
+        return `<button onclick="NA&&NA.pickUnifiedInAppPath&&NA.pickUnifiedInAppPath('files', ${JSON.stringify(f.path || '').replace(/"/g, '&quot;')})" class="w-full text-left tap flex items-center gap-2" style="padding:9px 11px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)">
+          <span style="font-size:20px;flex-shrink:0">📁</span>
+          <div class="min-w-0 flex-1"><div class="bold truncate" style="color:var(--txt)">${esc(f.name)}</div><div style="font-size:10px;color:var(--mute)">Klasör</div></div>
+        </button>`;
+      }
+      return `<button onclick="closeModal('inapp-picker-modal');NA&&NA.attachUriToUnified(${JSON.stringify(f.uri).replace(/"/g, '&quot;')})" class="w-full text-left tap flex items-center gap-2" style="padding:9px 11px;border-radius:14px;background:var(--bg);border:1px solid var(--line)">
+        <span style="font-size:20px;flex-shrink:0">${fileIcon(f.mime, f.name)}</span>
+        <div class="min-w-0 flex-1"><div class="bold truncate" style="color:var(--txt)">${esc(f.name)}</div><div style="font-size:10px;color:var(--mute)">${fmtSize(f.size)}</div></div>
+      </button>`;
+    }).join('');
+  }
+  openModal('inapp-picker-modal');
+};
+window.onUnifiedFiles = jsonStr => {
+  try { uAttachedFiles = JSON.parse(jsonStr) || []; } catch (e) { uAttachedFiles = []; }
+  renderUnifiedFilesBar();
+};
+function removeUnifiedAttachment(idx) {
+  if (NA && NA.removeUnifiedFile) NA.removeUnifiedFile(idx);
+}
+function fileIcon(mime, name) {
+  if ((mime || '').startsWith('image/')) return '🖼';
+  if (/\.zip|rar|7z|tar|gz$/i.test(name)) return '📦';
+  if (/\.pdf$/i.test(name)) return '📕';
+  return '📄';
+}
+function fmtSize(b) {
+  if (!b) return '';
+  return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function renderUnifiedFilesBar() {
+  const bar = $('u-files-bar');
+  if (!uAttachedFiles.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = uAttachedFiles.map((f, i) => f.thumb
+    ? `<div class="g-att-card is-img"><img src="${f.thumb}" style="width:100%;height:100%;object-fit:cover"><button onclick="removeUnifiedAttachment(${i})" class="g-att-del">✕</button></div>`
+    : `<div class="g-att-card is-file"><span style="font-size:16px;flex-shrink:0">${fileIcon(f.mime, f.name)}</span><div class="min-w-0"><div class="bold truncate" style="font-size:11px;color:var(--txt)">${esc(f.name)}</div><div style="font-size:9.5px;color:var(--mute)">${fmtSize(f.size)}</div></div><button onclick="removeUnifiedAttachment(${i})" class="g-att-del">✕</button></div>`
+  ).join('');
+}
+
+function renderUnifiedQueue() {
+  const next = pickUnifiedSlot();
+  const tf = S.unified.tagFilter || '';
+  const th = activeThread();
+  const mLen = th ? th.msgs.length : 0;
+  $('u-queue').innerHTML = (tf ? `<span class="chip active" onclick="S.unified.tagFilter='';save();renderUnifiedQueue()">🏷 ${esc(tf)} ✕</span>` : '') +
+    S.slots.map(s => {
+      const lim = isLimited(s);
+      const off = s.inPool === false || (tf && s.tag !== tf);
+      const isNext = next && next.id === s.id;
+      const seen = (th && th.slotSeen && th.slotSeen[s.id]) || 0;
+      const hasUrl = th && th.slotUrls && th.slotUrls[s.id];
+      const syncTitle = hasUrl ? (seen >= mLen ? 'Senkron' : 'Güncellenecek') : 'Hazır';
+      const syncCol = hasUrl ? (seen >= mLen ? 'var(--sky)' : 'var(--amb)') : 'transparent';
+      return `<button onclick="tapQueueSlot(${s.id})" title="${syncTitle}" class="u-slot tap ${isNext ? 'next' : ''} ${off ? 'off' : ''}">
+        <span class="dot ${lim || s.loggedIn === false ? 'dot-lim' : (s.loggedIn === true ? 'dot-ok' : '')}" style="${!lim && s.loggedIn == null ? 'background:var(--mute)' : ''}"></span>
+        <span class="mono">${s.code}</span>
+        ${hasUrl ? `<span class="u-sync-dot" style="color:${syncCol}">●</span>` : ''}
+        ${isNext ? '<span style="color:var(--em)">● Sıradaki</span>' : (lim ? `<span style="color:var(--rose)">${clockOf(s.resetAt)}</span>` : '')}
+      </button>`;
+    }).join('');
+  const qLen = (S.unified.queue || []).length;
+  $('u-queued-bar').classList.toggle('hidden', !qLen);
+  if (qLen) $('u-queued-txt').textContent = `⏳ Kuyrukta ${qLen} mesaj bekliyor (hesap açılınca otomatik gider)`;
+  $('u-status-line').textContent = uBusyId
+    ? 'Yanıt bekleniyor…'
+    : (next ? 'Sıradaki: ' + next.code + ' • ' + next.name : (qLen ? `Kuyrukta ${qLen} mesaj` : 'Tüm hesaplar limitli'));
+}
+function clearUnifiedQueue() {
+  S.unified.queue = []; save(); renderUnifiedQueue(); toast('Kuyruk temizlendi');
+}
+
+function tapQueueSlot(id) {
+  const s = slot(id); if (!s) return;
+  if (S.unified.mode === 'pin') {
+    S.unified.pinId = id; save(); renderUnifiedQueue();
+    toast(s.code + ' sabit hesap seçildi');
+    return;
+  }
+  if (S.unified.mode === 'rr') {
+    const idx = S.slots.findIndex(x => x.id === id);
+    if (idx >= 0) { S.unified.rrIdx = idx; save(); renderUnifiedQueue(); toast('Sıra ' + s.code + ' hesabına alındı'); }
+    return;
+  }
+  s.inPool = s.inPool === false;
+  save(); renderUnifiedQueue(); renderGrid();
+}
+
+function renderMd(md) {
+  let out = '';
+  const parts = String(md || '').split(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g);
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 3 === 0) {
+      let h = esc(parts[i]);
+      h = h.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+      h = h.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+      h = h.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+      h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      h = h.replace(/\*([^*\n]+?)\*/g, '<i>$1</i>');
+      h = h.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
+      h = h.replace(/^- (.+)$/gm, '<li>$1</li>');
+      h = h.replace(/^\d+\. (.+)$/gm, '<li data-ol="1">$1</li>');
+      h = h.replace(/(<li data-ol="1">[\s\S]*?<\/li>)/g, '<ol>$1</ol>').replace(/<\/ol>\s*<ol>/g, '');
+      h = h.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
+      h = h.replace(/((?:^\|.+\|\n?)+)/gm, tbl => {
+        const lines = tbl.trim().split('\n').filter(r => !/^\|[\s|:-]+\|$/.test(r.trim()));
+        const rows = lines.map((r, ri) => {
+          const tag = ri === 0 ? 'th' : 'td';
+          return '<tr>' + r.replace(/^\||\|$/g, '').split('|').map(c => `<${tag}>` + c.trim() + `</${tag}>`).join('') + '</tr>';
+        }).join('');
+        return '<table>' + rows + '</table>';
+      });
+      h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>').replace(/(<\/(?:h[1-3]|ul|ol|table)>)<br>/g, '$1');
+      out += '<p>' + h + '</p>';
+    } else if (i % 3 === 1) {
+      const rawLang = (parts[i] || 'kod').trim().toLowerCase();
+      const lang = esc(parts[i] || 'kod');
+      const code = parts[i + 1] || '';
+      const cid = 'cb_' + Math.random().toString(36).slice(2, 8);
+      const canPrev = /^(html|htm|svg)$/.test(rawLang);
+      const canRun = /^(bash|sh|shell|zsh|python|py|node|js|javascript)$/.test(rawLang);
+      out += `<div class="code-wrap"><div class="code-head"><span>${lang}</span><div class="flex gap-2">` +
+        (canPrev ? `<button onclick="previewCode('${cid}','${rawLang}')" style="color:var(--purp);font-weight:700">▶ Önizle</button>` : '') +
+        (canRun ? `<button onclick="runCodeInTermux('${cid}','${rawLang}')" style="color:var(--em);font-weight:700">▶ Termux</button>` : '') +
+        `<button onclick="saveCodeBlock('${cid}','${rawLang}')" style="color:var(--amb);font-weight:700">⤓ Kaydet</button>` +
+        `<button onclick="copyCode('${cid}')" style="color:var(--sky);font-weight:700">Kopyala</button></div></div><pre id="${cid}">${esc(code)}</pre></div>`;
+      i++;
+    }
+  }
+  return out;
+}
+const LANG_EXT = { python:'py', py:'py', kotlin:'kt', kt:'kt', javascript:'js', js:'js', typescript:'ts', ts:'ts', html:'html', htm:'html', css:'css', json:'json', bash:'sh', sh:'sh', shell:'sh', sql:'sql', xml:'xml', yaml:'yml', yml:'yml', java:'java', cpp:'cpp', c:'c', rust:'rs', go:'go', svg:'svg', markdown:'md', md:'md' };
+function saveCodeBlock(id, lang) {
+  const el = $(id); if (!el) return;
+  const ext = LANG_EXT[lang] || 'txt';
+  const name = 'MultiClaude-' + Date.now().toString(36) + '.' + ext;
+  if (NA && NA.saveFile) NA.saveFile(name, 'text/plain', el.textContent);
+  else { copyCode(id); toast('Tarayıcıda kod panoya kopyalandı'); }
+}
+function copyCode(id) {
+  const el = $(id); if (!el) return;
+  if (NA) NA.copy(el.textContent); else if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).catch(() => {});
+  toast('Kod kopyalandı');
+}
+function copyMsg(idx) {
+  const th = activeThread();
+  const m = th && th.msgs[idx]; if (!m) return;
+  if (NA) NA.copy(m.text); else if (navigator.clipboard) navigator.clipboard.writeText(m.text).catch(() => {});
+  toast('Mesaj kopyalandı');
+}
+function previewCode(cid, lang) {
+  const el = $(cid); if (!el) return;
+  let code = el.textContent;
+  if (lang === 'svg') code = '<!DOCTYPE html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#111">' + code + '</body></html>';
+  $('artifact-frame').srcdoc = code;
+  openModal('artifact-modal');
+}
+function editUnifiedMsg(idx) {
+  if (uBusyId) return toast('Yanıt sürerken düzenlenemez');
+  const th = activeThread();
+  const m = th && th.msgs[idx]; if (!m || m.role !== 'user') return;
+  const clean = m.text.replace(/\n📎 [^\n]+$/, '');
+  th.msgs = th.msgs.slice(0, idx);
+  for (const k in th.slotSeen) th.slotSeen[k] = Math.min(th.slotSeen[k], idx);
+  $('u-in').value = clean;
+  autoGrow($('u-in'));
+  save(); renderUnifiedFeed(); renderUnifiedQueue();
+  $('u-in').focus();
+}
+function branchUnifiedMsg(idx) {
+  if (uBusyId) return toast('Yanıt sürerken dallanamaz');
+  const th = activeThread();
+  if (!th || !th.msgs[idx]) return;
+  const nt = mkThread(th.title.replace(/ \(Dal\)$/, '') + ' (Dal)');
+  nt.msgs = th.msgs.slice(0, idx + 1).map(x => ({ ...x }));
+  nt.sysPrompt = th.sysPrompt || '';
+  nt.projectBrief = th.projectBrief || '';
+  S.unified.threads.unshift(nt);
+  S.unified.activeId = nt.id;
+  save(); renderUnifiedHeader(); renderUnifiedFeed(); renderUnifiedQueue();
+  toast('Bu mesajdan yeni dal oluşturuldu');
+}
+
+function regenerateLast() {
+  if (uBusyId) return;
+  const th = activeThread(); if (!th || !th.msgs.length) return;
+  let lastUser = null;
+  for (let i = th.msgs.length - 1; i >= 0; i--) {
+    if (th.msgs[i].role === 'user') { lastUser = th.msgs[i].text; break; }
+  }
+  if (!lastUser) return;
+  uTriedSlots = new Set();
+  uPendingPrompt = lastUser;
+  dispatchUnifiedTurn();
+}
+function continueWithNextSlot(idx) {
+  if (uBusyId) return toast('Yanıt sürerken devredilemez');
+  const th = activeThread();
+  const m = th && th.msgs[idx]; if (!m) return;
+  uTriedSlots = new Set();
+  if (m.slotId) uTriedSlots.add(m.slotId);
+  const s = slot(m.slotId);
+  uPendingPrompt = `[DEVAM TALEBİ — Önceki hesap (${s ? s.code : 'Hesap'}) yanıtı burada bıraktı veya eksik/yarım kaldı. Yukarıdaki tüm konuşmayı ve varsa ZIP/dosya/kod bağlamını koruyarak, hiçbir şeyi tekrarlamadan kaldığı tam yerden devam et ve tamamla.]`;
+  dispatchUnifiedTurn();
+}
+
+function renderUnifiedFeed() {
+  const feed = $('u-feed');
+  const th = activeThread();
+  const msgs = th ? th.msgs : [];
+  if (!msgs.length) {
+    feed.innerHTML = `<div class="text-center" style="margin:auto;max-width:295px;color:var(--mute);font-size:12px;line-height:1.6">
+      <div class="ebold" style="font-size:15px;color:#fff;margin-bottom:6px">MultiClaude Sıralı Sohbet</div>
+      Buraya yazdığın her mesaj sıradaki müsait <b>claude.ai</b> hesabına gider. Bir hesap limite takılırsa otomatik olarak sonrakine geçer ve bağlamı taşır.
+    </div>`;
+    return;
+  }
+  feed.innerHTML = msgs.map((m, idx) => {
+    if (m.role === 'user') return `<div class="u-user-wrap"><div class="u-msg-user">${esc(m.text)}</div><div class="u-msg-acts"><button onclick="editUnifiedMsg(${idx})">✎ Düzenle</button><button onclick="branchUnifiedMsg(${idx})">⑂ Dallan</button></div></div>`;
+    if (m.role === 'sys') return `<div class="u-msg-sys">${esc(m.text)}</div>`;
+    const s = slot(m.slotId);
+    const col = s ? s.color : '#D97757';
+    const lbl = s ? (s.code + ' • ' + s.name) : ('S' + pad(m.slotId || 0));
+    const isLastBot = idx === msgs.length - 1 && !m.streaming;
+    return `<div class="u-msg-bot">
+      <div><button onclick="openFS(${m.slotId})" class="u-badge" style="color:${col};border-color:${col}55">✦ ${esc(lbl)}${m.partial ? ' • Yarıda kaldı' : ''} ↗</button></div>
+      <div class="md ${m.streaming ? 'pulsing' : ''}">${m.text ? renderMd(m.text) : '<i>Yanıt oluşturuluyor…</i>'}</div>
+      ${!m.streaming ? `<div class="u-bot-acts">
+        <button onclick="copyMsg(${idx})" class="tap">📋 Kopyala</button>
+        ${isLastBot ? '<button onclick="regenerateLast()" class="tap" style="color:var(--em)">↻ Tekrar</button>' : ''}
+        <button onclick="continueWithNextSlot(${idx})" class="tap" style="color:var(--amb)">⚡ Devam Et</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function buildContextBridge(targetSlotId, userPrompt) {
+  const th = activeThread();
+  th.slotUrls = th.slotUrls || {};
+  const msgs = th.msgs;
+  const seen = th.slotSeen[targetSlotId] || 0;
+  const targetUrl = th.slotUrls[targetSlotId] || 'NEW';
+  const briefPrefix = th.projectBrief ? `[PROJE HAFIZASI / ORTAK HEDEF: ${th.projectBrief}]\n\n` : '';
+  const sysPrefix = th.sysPrompt ? `[Sistem Talimatı: ${th.sysPrompt}]\n\n` : '';
+  const headPrefix = briefPrefix + sysPrefix;
+
+  if (seen >= msgs.length - 1 && targetUrl !== 'NEW') {
+    return { prompt: headPrefix + userPrompt, targetUrl };
+  }
+
+  // Uzun mesajlar ve ZIP/dosya bağlamı dahil 5+ hesap arası tam aktarım (28.000 karaktere kadar)
+  let endIdx = msgs.length - 1;
+  while (endIdx > 0 && msgs[endIdx].role === 'sys') endIdx--;
+  const rawMissed = msgs.slice(Math.max(0, seen), endIdx)
+    .filter(m => m.role === 'user' || m.role === 'assistant');
+  if (rawMissed.length && rawMissed[rawMissed.length - 1].role === 'user' && rawMissed[rawMissed.length - 1].text.startsWith(userPrompt)) {
+    rawMissed.pop();
+  }
+  const missedList = rawMissed.slice(-40);
+
+  let budget = 28000;
+  const blocks = [];
+  for (let i = missedList.length - 1; i >= 0 && budget > 0; i--) {
+    const m = missedList[i];
+    const who = m.role === 'user' ? 'Kullanıcı' : ('Asistan (' + (slot(m.slotId)?.code || 'Önceki Hesap') + (m.partial ? ' - YARIDA KALDI' : '') + ')');
+    const chunk = m.text.length > budget ? ('...[kısaltıldı]...\n' + m.text.slice(-(budget - 20))) : m.text;
+    blocks.unshift(`${who}: ${chunk}`);
+    budget -= chunk.length;
+  }
+  const contextText = blocks.join('\n\n');
+
+  if (!contextText) {
+    return { prompt: headPrefix + userPrompt, targetUrl };
+  }
+  return {
+    prompt: `${headPrefix}[MultiClaude Ortak Proje Devamı — Aşağıdaki konuşmanın kaldığı yerden doğrudan devam et, önceki cevapları tekrarlama]\n\n${contextText}\n\n[Kullanıcının Yeni Mesajı]\n${userPrompt}`,
+    targetUrl
+  };
+}
+
+function unifiedSubmit() {
+  if (uBusyId) {
+    if (NA) NA.unifiedCancel(uBusyId);
+    uBusyId = 0;
+    const th = activeThread();
+    const last = th.msgs[th.msgs.length - 1];
+    if (last && last.streaming) last.streaming = false;
+    $('u-send-btn').textContent = '↑';
+    $('u-send-btn').style.background = 'var(--em)';
+    save(); renderUnifiedFeed(); renderUnifiedQueue();
+    return;
+  }
+  let txt = $('u-in').value.trim();
+  if (!txt && uAttachedFiles.length) txt = 'Eklediğim dosyaları incele.';
+  if (!txt) return;
+  if (!NA) {
+    toast('Birleşik sohbet yalnızca APK içinde çalışır');
+    return;
+  }
+  const th = activeThread();
+  const fileLabel = uAttachedFiles.length
+    ? '\n📎 ' + uAttachedFiles.map(f => f.name).join(', ')
+    : '';
+  if (!th.msgs.length) {
+    th.title = txt.replace(/\s+/g, ' ').slice(0, 32) + (txt.length > 32 ? '…' : '');
+    if (!th.projectBrief && txt.length >= 40) th.projectBrief = txt.replace(/\s+/g, ' ').slice(0, 280);
+    renderUnifiedHeader();
+  }
+  th.updatedAt = Date.now();
+  th.draft = '';
+  uTriedSlots = new Set();
+  uAutoContCount = 0;
+  uForcedSlotId = 0;
+  const tagM = txt.match(/^@s(\d{1,2})\b\s*/i);
+  if (tagM) {
+    const reqId = parseInt(tagM[1], 10);
+    const fs = slot(reqId);
+    if (fs) {
+      if (isLimited(fs)) return toast(fs.code + ' şu an limitli (' + clockOf(fs.resetAt) + ')');
+      if (fs.loggedIn === false) return toast(fs.code + ' oturumu açık değil');
+      uForcedSlotId = reqId;
+      txt = txt.slice(tagM[0].length).trim() || txt;
+    }
+  }
+  uPendingPrompt = txt;
+  $('u-in').value = '';
+  autoGrow($('u-in'));
+  th.msgs.push({ role: 'user', text: (uForcedSlotId ? ('@S' + pad(uForcedSlotId) + ' ') : '') + txt + fileLabel, at: Date.now() });
+  dispatchUnifiedTurn();
+}
+
+function dispatchUnifiedTurn() {
+  const th = activeThread();
+  let target = null;
+  if (uForcedSlotId && !uTriedSlots.has(uForcedSlotId)) {
+    const fs = slot(uForcedSlotId);
+    if (fs && !isLimited(fs) && fs.loggedIn !== false) target = fs;
+    uForcedSlotId = 0;
+  }
+  if (!target) target = pickUnifiedSlot(uTriedSlots);
+  if (!target) {
+    uBusyId = 0;
+    $('u-send-btn').textContent = '↑';
+    $('u-send-btn').style.background = 'var(--em)';
+    S.unified.queue = S.unified.queue || [];
+    const lastQ = S.unified.queue[S.unified.queue.length - 1];
+    if (!lastQ || lastQ.text !== uPendingPrompt) {
+      S.unified.queue.push({ text: uPendingPrompt, threadId: th.id, at: Date.now() });
+    }
+    th.msgs.push({ role: 'sys', text: `⏳ Tüm hesaplar limitli. Mesaj otomatik kuyruğa alındı (${S.unified.queue.length}). Hesap açılınca otomatik gönderilecek.` });
+    save(); renderUnifiedFeed(); renderUnifiedQueue();
+    return;
+  }
+  if (th.lastSlotId && th.lastSlotId !== target.id && th.msgs.length > 1) {
+    const prev = slot(th.lastSlotId);
+    th.msgs.push({ role: 'sys', text: `🔄 ${prev ? prev.code : 'Önceki'} → ${target.code} sıraya geçti (bağlam aktarıldı)` });
+  }
+  uTriedSlots.add(target.id);
+  const msgId = ++uMsgSeq;
+  uBusyId = msgId;
+  target.lastUsed = Date.now();
+  const bridge = buildContextBridge(target.id, uPendingPrompt);
+  th.msgs.push({ role: 'assistant', slotId: target.id, msgId, text: '', streaming: true, at: Date.now() });
+  $('u-send-btn').textContent = '■';
+  $('u-send-btn').style.background = 'var(--rose)';
+  save(); renderUnifiedFeed(); renderUnifiedQueue();
+  NA.unifiedSend(msgId, target.id, bridge.prompt, bridge.targetUrl);
+}
+
+window.onUnifiedStatus = (msgId, slotId, status) => {
+  if (msgId !== uBusyId) return;
+  if (status === 'sent') $('u-status-line').textContent = slot(slotId).code + ' yanıtlıyor…';
+};
+
+window.onUnifiedStream = (msgId, slotId, text, isDone, chatUrl) => {
+  if (msgId !== uBusyId) return;
+  const th = activeThread();
+  const m = th.msgs.find(x => x.msgId === msgId);
+  if (!m) return;
+  m.text = text;
+  m.streaming = !isDone;
+  th.updatedAt = Date.now();
+  th.slotUrls = th.slotUrls || {};
+  if (chatUrl && chatUrl.indexOf('/chat/') >= 0) th.slotUrls[slotId] = chatUrl;
+  if (isDone) {
+    uBusyId = 0;
+    th.lastSlotId = slotId;
+    th.slotSeen[slotId] = th.msgs.length;
+    advanceRoundRobin(slotId);
+    bumpFor(slotId);
+    $('u-send-btn').textContent = '↑';
+    $('u-send-btn').style.background = 'var(--em)';
+    renderUnifiedQueue();
+
+    // Otomatik Devam Zinciri (#54): yarım kalan kod bloğu veya cümleyi tamamla
+    const trimmed = (text || '').trim();
+    const fenceCount = (trimmed.match(/```/g) || []).length;
+    const unclosedFence = fenceCount % 2 === 1;
+    const cutMidSentence = trimmed.length > 650 && !/[.!?:)\]}"'`]$/.test(trimmed);
+    if (S.unified.autoContinue !== false && uAutoContCount < 3 && (unclosedFence || cutMidSentence)) {
+      uAutoContCount++;
+      m.partial = true;
+      th.msgs.push({ role: 'sys', text: `🔁 Yanıt yarım kaldı, otomatik devam ediliyor (${uAutoContCount}/3)…` });
+      save();
+      renderUnifiedFeed();
+      uTriedSlots = new Set();
+      uPendingPrompt = '[OTOMATİK DEVAM — Önceki yanıt tam burada kesildi. Hiçbir şeyi tekrarlamadan, kaldığın tam yerden devam et ve tamamla.]';
+      setTimeout(dispatchUnifiedTurn, 600);
+      return;
+    }
+  }
+  save();
+  renderUnifiedFeed();
+};
+
+window.onUnifiedLimit = (msgId, slotId, limTxt) => {
+  if (msgId !== uBusyId) return;
+  const th = activeThread();
+  const at = parseLimitEpoch(limTxt) || (Date.now() + 3600e3);
+  setLimit(slotId, at, 'Birleşik sohbette limit');
+  const idx = th.msgs.findIndex(x => x.msgId === msgId);
+  const s = slot(slotId);
+  let hadPartial = false;
+  if (idx >= 0) {
+    if (!th.msgs[idx].text.trim()) {
+      th.msgs.splice(idx, 1);
+    } else {
+      th.msgs[idx].streaming = false;
+      th.msgs[idx].partial = true;
+      hadPartial = true;
+    }
+  }
+  if (hadPartial) {
+    uPendingPrompt = `[ACİL DEVİR — ${s ? s.code : 'Önceki hesap'} yanıtı tam burada yarıda bıraktı ve limite takıldı. Yukarıdaki yarım kalan yanıtı kaldığı tam yerden (hiçbir şeyi tekrarlamadan) devam ettir ve tamamla.]`;
+  }
+  th.msgs.push({ role: 'sys', text: `⏳ ${s ? s.code : 'Hesap'} limitlendi (${clockOf(at)})${hadPartial ? ' — yarım kalan yanıt sıradaki hesaba devrediliyor…' : ', sıradaki hesaba geçiliyor…'}` });
+  save(); renderUnifiedFeed();
+  dispatchUnifiedTurn();
+};
+
+window.onNativeAuthState = (id, state) => {
+  const s = slot(id); if (!s) return;
+  const val = state === 'IN' ? true : (state === 'OUT' ? false : s.loggedIn);
+  if (s.loggedIn !== val) {
+    s.loggedIn = val;
+    save(); renderAll(); if (fsId === id) renderFS(); renderUnifiedQueue();
+  }
+};
+window.onUnifiedError = (msgId, slotId, err) => {
+  if (msgId !== uBusyId) return;
+  const th = activeThread();
+  const s = slot(slotId);
+  if (s) {
+    s.stats = s.stats || { sent: 0, limits: 0, errors: 0 };
+    s.stats.errors++;
+    if (String(err).indexOf('oturum') >= 0) s.loggedIn = false;
+  }
+  const idx = th.msgs.findIndex(x => x.msgId === msgId);
+  let hadPartial = false;
+  if (idx >= 0) {
+    if (!th.msgs[idx].text.trim()) {
+      th.msgs.splice(idx, 1);
+    } else {
+      th.msgs[idx].streaming = false;
+      th.msgs[idx].partial = true;
+      hadPartial = true;
+    }
+  }
+  if (hadPartial) {
+    uPendingPrompt = `[ACİL DEVİR — ${s ? s.code : 'Önceki hesap'} yanıtı yarıda kesildi (${err}). Yukarıdaki yarım kalan yanıtı kaldığı tam yerden (hiçbir şeyi tekrarlamadan) devam ettir ve tamamla.]`;
+  }
+  th.msgs.push({ role: 'sys', text: `⚠ ${s ? s.code : 'Hesap'}: ${err}` });
+  if (uTriedSlots.size < unifiedPool().length) {
+    dispatchUnifiedTurn();
+  } else {
+    uBusyId = 0;
+    $('u-send-btn').textContent = '↑';
+    $('u-send-btn').style.background = 'var(--em)';
+    save(); renderUnifiedFeed(); renderUnifiedQueue();
+  }
+};
+
+function unifiedNewChat() {
+  if (uBusyId && NA) NA.unifiedCancel(uBusyId);
+  uBusyId = 0;
+  const th = mkThread('Konuşma ' + (S.unified.threads.length + 1));
+  S.unified.threads.unshift(th);
+  S.unified.activeId = th.id;
+  if (S.unified.threads.length > 30) S.unified.threads = S.unified.threads.slice(0, 30);
+  $('u-send-btn').textContent = '↑';
+  $('u-send-btn').style.background = 'var(--em)';
+  save(); renderUnifiedHeader(); renderUnifiedFeed(); renderUnifiedQueue();
+  toast('Yeni birleşik sohbet başlatıldı');
+}
+
+function openUnifiedThreads() {
+  $('uthread-q').value = '';
+  renderUnifiedThreads();
+  openModal('uthreads-modal');
+}
+function renderUnifiedThreads() {
+  const q = ($('uthread-q').value || '').trim().toLowerCase();
+  const list = S.unified.threads.filter(t => !q || t.title.toLowerCase().includes(q) || t.msgs.some(m => (m.text || '').toLowerCase().includes(q)));
+  $('uthreads-list').innerHTML = list.length ? list.map(t => `<div class="flex items-center gap-15" style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid ${t.id === S.unified.activeId ? 'var(--em)' : 'var(--line)'}">
+    <button onclick="switchUnifiedThread('${t.id}')" class="flex-1 min-w-0 text-left">
+      <div class="bold truncate" style="font-size:12px;color:#fff">${esc(t.title)}</div>
+      <div style="font-size:10px;color:var(--mute)">${t.msgs.length} mesaj • ${fmtAt(t.updatedAt || Date.now())}</div>
+    </button>
+    ${S.unified.threads.length > 1 ? `<button onclick="deleteUnifiedThread('${t.id}')" style="color:var(--rose);padding:4px 8px;font-size:11px">Sil</button>` : ''}
+  </div>`).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Eşleşen konuşma yok.</div>';
+}
+function switchUnifiedThread(id) {
+  if (uBusyId && NA) NA.unifiedCancel(uBusyId);
+  uBusyId = 0;
+  S.unified.activeId = id;
+  const th = activeThread();
+  $('u-in').value = (th && th.draft) ? th.draft : '';
+  autoGrow($('u-in'));
+  save(); closeModal('uthreads-modal');
+  renderUnifiedHeader(); renderUnifiedFeed(); renderUnifiedQueue();
+}
+function deleteUnifiedThread(id) {
+  if (S.unified.threads.length <= 1) return;
+  S.unified.threads = S.unified.threads.filter(t => t.id !== id);
+  if (S.unified.activeId === id) S.unified.activeId = S.unified.threads[0].id;
+  save(); renderUnifiedThreads(); renderUnifiedHeader(); renderUnifiedFeed();
+}
+
+function openUnifiedSys() {
+  const th = activeThread();
+  $('ubrief-text').value = th.projectBrief || '';
+  $('usys-text').value = th.sysPrompt || '';
+  const tags = [...new Set(S.slots.map(x => x.tag))];
+  $('usys-tag').innerHTML = `<option value="">Tümü</option>` + tags.map(t => `<option value="${esc(t)}" ${S.unified.tagFilter === t ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  openModal('usys-modal');
+}
+function saveUnifiedSys() {
+  const th = activeThread();
+  th.projectBrief = $('ubrief-text').value.trim();
+  th.sysPrompt = $('usys-text').value.trim();
+  S.unified.tagFilter = $('usys-tag').value;
+  save(); closeModal('usys-modal'); renderUnifiedQueue();
+  toast('Proje hafızası ve ayarlar kaydedildi');
+}
+
+function unifiedExport() {
+  const th = activeThread();
+  if (!th || !th.msgs.length) return toast('Dışa aktarılacak mesaj yok');
+  const md = '# MultiClaude — ' + th.title + '\n\n' + th.msgs.map(m => {
+    if (m.role === 'user') return '**Sen:**\n' + m.text;
+    if (m.role === 'sys') return '_' + m.text + '_';
+    const s = slot(m.slotId);
+    return `**${s ? s.code + ' (' + s.name + ')' : 'Claude'}:**\n` + m.text;
+  }).join('\n\n---\n\n');
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  if (NA) NA.saveMarkdown('MultiClaude-' + stamp + '.md', md);
+  else { navigator.clipboard && navigator.clipboard.writeText(md); toast('Markdown panoya kopyalandı'); }
+}
+
+// ---- Sayfadan limit algılama (otomatik) ----
+function parseLimitEpoch(t) {
+  const c = parseTime(t); if (c) return nextEpoch(c);
+  const h = t.match(/(\d+)\s*(?:saat|sa|hours?|hrs?)\b/i), m = t.match(/(\d+)\s*(?:dakika|dk|minutes?|mins?)\b/i);
+  const ms = (h ? +h[1] * 3600e3 : 0) + (m ? +m[1] * 60e3 : 0);
+  return ms ? Date.now() + ms : 0;
+}
+const base = {}, born = {};
+window.onNativeLimitText = (id, text) => {
+  const sl = slot(id); if (!sl) return;
+  text = (text || '').trim();
+  born[id] = born[id] || Date.now();
+  const prev = base[id]; base[id] = text;
+  if (prev === undefined || Date.now() - born[id] < 12000) return;
+  if (!text || text === prev || isLimited(sl)) return;
+  const at = parseLimitEpoch(text); if (!at) return;
+  const key = text.slice(0, 120);
+  if (sl.lastKey === key && Date.now() - (sl.lastKeyAt || 0) < 20 * 3600e3) return;
+  sl.lastKey = key; sl.lastKeyAt = Date.now();
+  setLimit(id, at, 'Sayfadan algılandı');
+  const t = clockOf(at);
+  if (NA) NA.notifyNow(id, sl.code + ' • ' + sl.name + ' limitli', t + "'da tekrar aktif olacak");
+  toast(sl.code + ' limitli • ' + t + "'da tekrar aktif olacak");
+};
+
+// ---- Bildirim geçmişi ----
+function unread(id) { return notes.filter(n => n.slot === id && !n.read).length; }
+function loadNotes() {
+  try { notes = NA ? JSON.parse(NA.getNotes()) : []; } catch (e) { notes = []; }
+  const u = notes.filter(n => !n.read).length, b = $('bell-badge');
+  b.textContent = u > 99 ? '99+' : u; b.classList.toggle('hidden', !u);
+  renderGrid();
+  if (!$('notes-modal').classList.contains('hidden')) renderNotes();
+}
+window.onNativeNotes = loadNotes;
+const fmtAt = ms => { const d = new Date(ms); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' ' + clockOf(ms); };
+function renderNotes() {
+  const list = [...notes].reverse();
+  $('notes-list').innerHTML = list.length ? list.map(n => `<button onclick="closeModal('notes-modal');${slot(n.slot) ? 'openFS(' + n.slot + ')' : ''}" class="w-full text-left" style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid ${n.read ? 'var(--line)' : 'rgba(217,119,87,.6)'}"><div class="flex justify-between gap-2"><b class="truncate">${n.read ? '' : '● '}${esc(n.t)}</b><span class="mono shrink-0" style="color:var(--mute)">${fmtAt(n.at)}</span></div><div style="color:var(--mute)">${esc(n.b)}</div></button>`).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Bildirim yok.</div>';
+}
+function openNotes() { loadNotes(); renderNotes(); openModal('notes-modal'); }
+function notesReadAll() { if (NA) NA.markRead(0); }
+function notesClear() { if (NA) NA.clearNotes(); }
+
+// ---- Kart aksiyonları ----
+function startSlot(e, id) { e.stopPropagation(); openFS(id); }
+let wipeArm = 0;
+function wipe(e, id) {
+  e.stopPropagation();
+  if (wipeArm !== id) { wipeArm = id; setTimeout(() => { if (wipeArm === id) wipeArm = 0; }, 3000); return toast(slot(id).code + ' girişi silinecek. Onaylamak için tekrar dokun'); }
+  wipeArm = 0; if (NA) NA.clearSlot(id); toast(slot(id).code + ' sıfırlandı');
+}
+function openTimer(e, id) { e.stopPropagation(); tModal = id; $('timer-title').textContent = slot(id).code + ' • Sayaç'; openModal('timer-modal'); }
+function timerSetClock() { const v = $('timer-clock').value || '07:40'; setLimit(tModal, nextEpoch(v), 'Saat ' + v); closeModal('timer-modal'); toast(v + "'da aktif olacak"); }
+function timerSetSeconds(n) { setLimit(tModal, Date.now() + n * 1000, n + 'sn test'); closeModal('timer-modal'); toast(n + ' sn sayaç başladı'); }
+function timerClear() { clearLimit(tModal); closeModal('timer-modal'); toast('Limit kaldırıldı'); }
+function openTag(e, id) {
+  e.stopPropagation(); tagModal = id; const s = slot(id);
+  $('tag-title').textContent = s.code + ' • Düzenle';
+  $('tag-name').value = s.name; $('tag-tag').value = s.tag;
+  $('tag-icon').value = s.icon || '';
+  $('tag-pool').checked = s.inPool !== false;
+  tagColor = s.color; renderSwatches(); openModal('tag-modal');
+}
+let tagColor = COLORS[0];
+function renderSwatches() { $('tag-colors').innerHTML = COLORS.map(c => `<button onclick="tagColor='${c}';renderSwatches()" style="width:24px;height:24px;border-radius:99px;background:${c};border:2px solid ${c === tagColor ? '#fff' : 'transparent'}"></button>`).join(''); }
+function saveTag() {
+  const s = slot(tagModal); if (!s) return;
+  s.name = $('tag-name').value.trim() || s.name;
+  s.tag = $('tag-tag').value.trim() || s.tag;
+  s.color = tagColor;
+  s.icon = [...$('tag-icon').value.trim()].slice(0, 2).join('');
+  s.inPool = $('tag-pool').checked;
+  save(); closeModal('tag-modal'); renderAll(); if (fsId) renderFS(); renderUnifiedQueue();
+}
+function openParser() { $('parser-slot').innerHTML = S.slots.map(s => `<option value="${s.id}">${s.code} • ${esc(s.name)}</option>`).join(''); if (fsId) $('parser-slot').value = fsId; openModal('parser-modal'); }
+function runParser() {
+  const t = parseTime($('parser-text').value);
+  if (!t) return toast('Metinde saat bulunamadı');
+  setLimit(+$('parser-slot').value, nextEpoch(t), 'Metin ayrıştırma'); closeModal('parser-modal'); $('parser-text').value = ''; toast(t + ' için sayaç kuruldu');
+}
+function renderSummary() {
+  const tot = {};
+  for (let k = 0; k < 7; k++) { const d = S.days[new Date(Date.now() - k * 864e5).toDateString()] || {}; for (const id in d) tot[id] = (tot[id] || 0) + d[id]; }
+  const max = Math.max(1, ...S.slots.map(x => tot[x.id] || 0));
+  $('summary').innerHTML = '<div class="bold" style="font-size:10px;color:var(--mute);text-transform:uppercase">Son 7 gün • mesaj sayacı</div>' + S.slots.map(x => {
+    const n = tot[x.id] || 0;
+    return `<div class="flex items-center gap-2"><span class="mono shrink-0" style="width:32px">${x.code}</span><div class="flex-1" style="height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;border-radius:99px;width:${n / max * 100}%;background:${x.color}"></div></div><span class="mono text-right" style="width:28px">${n}</span></div>`; }).join('');
+  $('health-stats').innerHTML = '<div class="bold" style="font-size:10px;color:var(--mute);text-transform:uppercase">Hesap Sağlığı (Toplam)</div>' + S.slots.map(x => {
+    const st = x.stats || { sent: 0, limits: 0, errors: 0 };
+    return `<div class="flex justify-between mono" style="font-size:10px"><span>${x.code} • ${esc(x.name)}</span><span>✓ ${st.sent} &nbsp; ⏳ ${st.limits} &nbsp; ⚠ ${st.errors}</span></div>`;
+  }).join('');
+}
+function renderHistory() { renderSummary();
+  $('history-list').innerHTML = S.history.length ? S.history.map(h => `<div class="flex justify-between gap-2" style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div class="min-w-0"><div class="bold truncate">${h.code} • ${esc(h.name)}</div><div style="color:var(--mute)">${esc(h.note)} (${h.at})</div></div><span class="mono bold" style="color:var(--amb)">${h.reset}</span></div>`).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Kayıt yok.</div>';
+}
+const openModal = id => { $(id).classList.remove('hidden'); if (fsId && NA) NA.hideSession(); };
+const closeModal = id => { $(id).classList.add('hidden'); if (fsId && NA && !document.querySelector('[id$="-modal"]:not(.hidden)')) syncNative(); };
+let tt; function toast(m) { toastPos(); $('toast-t').textContent = m; $('toast').style.opacity = '1'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.opacity = '0', 3000); }
+
+// ---- Banner & ses ----
+let audioCtx = null;
+function chime() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx || audioCtx.state === 'closed') audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const n = audioCtx.currentTime;
+    [587.33, 880].forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(.001, n + i*.14);
+      g.gain.exponentialRampToValueAtTime(.14, n + i*.14 + .03);
+      g.gain.exponentialRampToValueAtTime(.0001, n + i*.14 + .45);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(n + i*.14); o.stop(n + i*.14 + .5);
+    });
+  } catch (e) {}
+}
+let bt;
+function showBanner(s) {
+  bannerSlot = s.id; chime();
+  $('banner-title').textContent = s.code + ' • ' + s.name + ' aktif!';
+  const b = $('banner'); b.classList.remove('hidden', 'banner'); void b.offsetWidth; b.classList.add('banner');
+  clearTimeout(bt); bt = setTimeout(() => b.classList.add('hidden'), 6000);
+}
+function bannerTap() { $('banner').classList.add('hidden'); if (bannerSlot) openFS(bannerSlot); }
+window.onNativeOpenSlot = id => { closeTerm(); closeUnified(); openFS(id); };
+
+// ---- Saniyelik döngü ----
+setInterval(() => {
+  $('clock').textContent = clockOf(Date.now());
+  let changed = false;
+  S.slots.forEach(s => {
+    if (s.resetAt) {
+      if (s.resetAt <= Date.now()) {
+        s.resetAt = 0; s.unlockedFx = true; changed = true; showBanner(s);
+        setTimeout(() => { s.unlockedFx = false; renderGrid(); }, 2000);
+      } else { const el = $('cd-' + s.id); if (el) el.textContent = hms((s.resetAt - Date.now()) / 1000); }
+    }
+  });
+  if (changed) { save(); renderAll(); if (fsId) renderFS(); renderUnifiedQueue(); }
+  else { renderRouter(); if (fsId && isLimited(slot(fsId))) renderFS(); }
+  if (!uBusyId && NA && S.unified.queue && S.unified.queue.length && pickUnifiedSlot()) {
+    const qItem = S.unified.queue.shift();
+    if (qItem.threadId && S.unified.threads.some(t => t.id === qItem.threadId)) {
+      S.unified.activeId = qItem.threadId;
+    }
+    uTriedSlots = new Set();
+    uPendingPrompt = qItem.text;
+    save();
+    dispatchUnifiedTurn();
+  }
+}, 1000);
+
+$('iso').textContent = NA ? (NA.supported() ? 'Profil izolasyonu: AKTİF (' + S.slots.length + ' ayrı çerez/depolama)' : 'UYARI: WebView profil desteklemiyor — oturumlar ortak') : 'Tarayıcı önizlemesi';
+
+// ---- Ayarlar ----
+let cfg = {};
+function openSettings() {
+  closeModal('menu-modal');
+  try { cfg = NA ? JSON.parse(NA.getSettings()) : {}; } catch (e) { cfg = {}; }
+  $('set-lock').checked = !!cfg.lock; $('set-secure').checked = !!cfg.secure;
+  $('set-imgcompress').checked = cfg.imgcompress !== false;
+  $('set-sswatch').checked = !!cfg.sswatch;
+  $('set-sound-reset').value = cfg.soundReset || 'default';
+  $('set-sound-done').value = cfg.soundDone || 'default';
+  $('set-decoy-pin').value = '';
+  $('set-decoy-status').textContent = cfg.decoySet ? 'Sahte PIN aktif ✓ (değiştirmek için yeni yaz)' : 'Sahte PIN ayarlı değil';
+  $('set-theme').value = S.theme || 'warm';
+  $('set-lang').value = S.lang || 'tr';
+  $('set-exact').textContent = cfg.exact ? 'Tam zamanlı alarm: açık ✓' : 'Tam zamanlı alarm iznini ver (bildirim tam saatinde gelsin)';
+  $('set-count').textContent = S.slots.length;
+  $('set-maxlive').textContent = cfg.maxLive || 4;
+  $('set-dl').value = cfg.dl || 'ask';
+  $('set-alarmclock').checked = cfg.alarmclock !== false;
+  $('set-gen').checked = cfg.gennotify !== false;
+  $('set-battery').textContent = cfg.battery ? 'Pil kısıtlaması: kaldırıldı ✓' : 'Pil kısıtlamasını kaldır (alarmlar kesilmesin)';
+  if ($('set-allfiles')) $('set-allfiles').textContent = cfg.allFiles ? 'Tüm dosyalara erişim: açık ✓' : 'Tüm dosyalara erişim izni ver';
+  if ($('set-mediaperm')) $('set-mediaperm').textContent = cfg.mediaOk ? 'Fotoğraf / Galeri izni: açık ✓' : 'Fotoğraf / Galeri izni ver';
+  $('set-health').textContent = 'Kurulu alarm: ' + (cfg.pending || 0) + ' • Geciken alarm: ' + (cfg.lateCount || 0) + (cfg.lastLate ? ' (son: ' + cfg.lastLate + ' dk)' : '') + ' • Canlı oturum: ' + (cfg.liveCount || 0);
+  $('set-prompts').value = S.prompts.map(p => p.label + '|' + p.text.replace(/\n/g, '\\n')).join('\n');
+  $('set-token').value = cfg.token || '';
+  $('set-auto-doc').textContent = autoDoc(cfg.token || '');
+  $('set-repo').value = cfg.repo || '';
+  $('set-ghtoken').value = '';
+  $('set-ghtoken').placeholder = cfg.tokenSet ? 'Anahtar kayıtlı (değiştirmek için yaz)' : 'Özel depo için erişim anahtarı (isteğe bağlı)';
+  $('set-diag').textContent = diagText();
+  openModal('settings-modal');
+}
+function savePromptsCfg() {
+  const lines = $('set-prompts').value.split('\n').map(l => l.trim()).filter(Boolean);
+  const parsed = lines.map(l => {
+    const i = l.indexOf('|');
+    if (i < 1) return null;
+    return { label: l.slice(0, i).trim(), text: l.slice(i + 1).replace(/\\n/g, '\n') };
+  }).filter(Boolean);
+  if (!parsed.length) return toast('En az bir geçerli şablon yazın (Başlık|Metin)');
+  S.prompts = parsed; save(); renderUnifiedPrompts(); toast('Prompt şablonları kaydedildi');
+}
+function setMaxLive(d) {
+  const cur = parseInt($('set-maxlive').textContent, 10) || 4;
+  const next = Math.max(2, Math.min(12, cur + d));
+  $('set-maxlive').textContent = next;
+  if (NA) NA.setMaxLive(next);
+}
+function autoDoc(t) {
+  return 'Tasker > Eylem > Sistem > Intent Gönder\n' +
+    'Sayaç kur: Eylem com.multiclaude.SET_TIMER, Hedef: Yayın alıcısı\n' +
+    'Paket com.multiclaude, Sınıf com.multiclaude.AutomationReceiver\n' +
+    'Ekstralar: token:' + t + '  slot:2  minutes:30   (veya time:07:40)\n' +
+    'Sayaç kaldır: com.multiclaude.CLEAR_TIMER (token, slot)\n' +
+    'Hesap aç: com.multiclaude.OPEN_SLOT, Hedef: Etkinlik, Sınıf com.multiclaude.MainActivity (token, slot)';
+}
+function copyToken() { if (NA) NA.copy($('set-token').value); toast('Anahtar kopyalandı'); }
+function newToken() { if (!NA) return; const t = NA.newToken(); cfg.token = t; $('set-token').value = t; $('set-auto-doc').textContent = autoDoc(t); toast('Yeni anahtar üretildi, eskisi geçersiz'); }
+function diagText() {
+  const a = (navigator.userAgent.match(/Android [\d.]+/) || ['?'])[0];
+  return ['Sürüm: ' + (cfg.version || '?'), 'WebView: ' + (cfg.webview || '?'), 'Android: ' + a,
+    'Profil izolasyonu: ' + (cfg.profiles ? 'evet' : 'hayır'), 'Tam alarm: ' + (cfg.exact ? 'evet' : 'hayır'),
+    'Güvenilir alarm modu: ' + (cfg.alarmclock !== false ? 'açık' : 'kapalı'), 'Pil kısıtlaması kaldırıldı: ' + (cfg.battery ? 'evet' : 'hayır'),
+    'Yüzen pencere izni: ' + (cfg.overlay ? 'evet' : 'hayır'), 'Canlı WebView: ' + (cfg.liveCount || 0) + '/' + (cfg.maxLive || 4),
+    'Kurulu alarm: ' + (cfg.pending || 0), 'Geciken alarm: ' + (cfg.lateCount || 0)].join('\n');
+}
+function copyDiag() { if (NA) NA.copy(diagText()); toast('Tanılama bilgisi kopyalandı'); }
+
+// ---- Güncelleme ----
+let upd = null, updManual = false;
+function saveUpdateCfg() { if (!NA) return; NA.setUpdateConfig($('set-repo').value, $('set-ghtoken').value); $('set-ghtoken').value = ''; toast('Kaydedildi'); }
+function checkUpdate(manual) { if (!NA) return; updManual = !!manual; if (manual) { saveUpdateCfg(); $('set-update').textContent = 'Denetleniyor…'; } NA.checkUpdate(); }
+function autoUpdate() {
+  try { const c = JSON.parse(NA.getSettings()); if (c.repo && Date.now() - (S.lastUpd || 0) > 864e5) { updManual = false; NA.checkUpdate(); } } catch (e) {}
+}
+window.onNativeUpdate = str => {
+  let r; try { r = JSON.parse(str); } catch (e) { return; }
+  S.lastUpd = Date.now();
+  if (!r.ok) { if (updManual) $('set-update').textContent = 'Hata: ' + r.error; return; }
+  if (r.available) {
+    upd = r; $('update-bar').classList.remove('hidden'); $('update-text').textContent = 'Yeni sürüm: ' + r.tag;
+    $('set-update').textContent = 'Yeni sürüm var: ' + r.tag + (r.notes ? '\n' + r.notes : '');
+    if (NA && S.updNotified !== r.tag) { S.updNotified = r.tag; NA.notifyNow(0, 'Yeni sürüm hazır', r.tag + ' indirilebilir. Ayarlar > Güncelleme.'); }
+  } else { $('update-bar').classList.add('hidden'); $('set-update').textContent = 'Güncelsin (' + r.tag + ')'; if (updManual) toast('Güncelsin'); }
+  save();
+};
+function updInstall() { if (NA && upd) NA.downloadUpdate(upd.asset || '', upd.page || '', upd.sha256 || ''); }
+window.onNativeUpdateProgress = (pct, msg) => {
+  const wrap = $('upd-prog-wrap'), bar = $('upd-prog-bar');
+  if (pct >= 0 && pct <= 100) {
+    wrap.classList.remove('hidden');
+    bar.style.width = pct + '%';
+    $('update-text').textContent = 'İndiriliyor… %' + pct;
+    $('set-update').textContent = 'İndiriliyor… %' + pct + (msg ? ' • ' + msg : '');
+  } else {
+    wrap.classList.add('hidden');
+    if (msg) $('set-update').textContent = msg;
+  }
+};
+
+// ---- Otomasyon komutları ----
+window.onNativeCommands = () => {
+  let a = []; try { a = NA ? JSON.parse(NA.takeCommands()) : []; } catch (e) {}
+  a.forEach(c => {
+    if (!slot(c.slot)) return;
+    if (c.cmd === 'timer') setLimit(c.slot, c.at, 'Otomasyon');
+    else if (c.cmd === 'clear') clearLimit(c.slot);
+  });
+};
+
+// ---- Sohbet menüsü işlemleri ----
+function fsExport() { closeModal('fsmenu-modal'); const s = slot(fsId); if (NA && s) NA.exportChat(fsId, s.code + ' ' + s.name); }
+function fsFloat() { closeModal('fsmenu-modal'); const s = slot(fsId); if (NA && s) NA.openFloating(fsId, s.code + ' • ' + s.name); }
+function fsPin() { closeModal('fsmenu-modal'); const s = slot(fsId); if (NA && s) NA.pinShortcut(fsId, s.name, s.color, s.icon || ''); }
+function toastPos() { const t = $('toast'); if (fsId) { t.style.top = '8px'; t.style.bottom = 'auto'; } else { t.style.top = ''; t.style.bottom = ''; } }
+
+// ---- Paylaşım ----
+window.onNativeShare = prev => {
+  closeTerm(); closeUnified();
+  $('share-prev').textContent = prev;
+  $('share-list').innerHTML = S.slots.map(s => `<button onclick="shareTo(${s.id})" class="tap w-full text-left flex justify-between" style="padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12px;font-weight:700"><span>${s.icon ? s.icon + ' ' : ''}${s.code} • ${esc(s.name)}</span><span style="color:${isLimited(s) ? '#fda4af' : '#6ee7b7'}">${isLimited(s) ? '⏳ ' + clockOf(s.resetAt) : 'müsait'}</span></button>`).join('');
+  openModal('share-modal');
+};
+function shareTo(id) { closeModal('share-modal'); if (NA) NA.deliverShare(id); }
+function shareToUnified() { closeModal('share-modal'); if (NA) NA.deliverShareUnified(); }
+window.onNativeShareToUnified = txt => {
+  openUnified();
+  if (txt) { $('u-in').value = txt; autoGrow($('u-in')); }
+};
+
+// ---- İndirilenler ----
+let filesPollT = null;
+function openFiles() {
+  closeModal('menu-modal');
+  let f = []; try { f = NA ? JSON.parse(NA.getFiles()) : []; } catch (e) {}
+  let hasActive = false;
+  $('files-list').innerHTML = f.length ? f.map((x, i) => ({ x, i })).reverse().map(o => {
+    const x = o.x;
+    if (x.status === 'running' || x.status === 'paused') hasActive = true;
+    const stBadge = x.status === 'running' ? `<span style="color:var(--sky)">⏳ %${x.progress || 0}</span>`
+      : (x.status === 'failed' ? '<span style="color:var(--rose)">⚠ Hata</span>'
+      : (x.status === 'success' ? '<span style="color:var(--em)">✓ Hazır</span>' : ''));
+    const progBar = x.status === 'running' ? `<div style="height:3px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden"><div style="height:100%;width:${x.progress || 0}%;background:var(--sky)"></div></div>` : '';
+    return `<div style="padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div class="flex justify-between gap-2"><span class="bold truncate">${esc(x.name)}</span>${stBadge}</div><div style="color:var(--mute)">${fmtAt(x.at)}${x.size ? ' • ' + Math.round(x.size / 1024) + ' KB' : ''}</div>${progBar}<div class="flex gap-15" style="margin-top:6px"><button onclick="fileAct('openFile',${o.i})" class="tap bold" style="padding:4px 10px;border-radius:8px;background:var(--acc);color:#fff;font-size:10px">Aç</button><button onclick="fileAct('shareFile',${o.i})" class="tap bold" style="padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.06);font-size:10px">Paylaş</button><button onclick="fileAct('deleteFile',${o.i})" class="tap bold" style="padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.06);font-size:10px;color:#fda4af">Sil</button></div></div>`;
+  }).join('') : '<div class="text-center" style="color:var(--mute);padding:16px">Henüz dosya yok.</div>';
+  openModal('files-modal');
+  clearTimeout(filesPollT);
+  if (hasActive) filesPollT = setTimeout(() => { if (!$('files-modal').classList.contains('hidden')) openFiles(); }, 2000);
+}
+function fileAct(a, i) { if (NA) NA[a](i); }
+window.onNativeFilesChanged = () => { if (!$('files-modal').classList.contains('hidden')) openFiles(); };
+
+// ---- Terminal (Termux köprüsü) ----
+const T = { acct: 0, hist: [], hi: 0, id: 0, timers: {}, callbacks: {} };
+let lastTermuxResult = '';
+function runTermuxCallback(cmd, cb) {
+  if (!NA) return toast('Termux yalnızca APK içinde çalışır');
+  const id = ++T.id;
+  T.callbacks[id] = cb;
+  T.timers[id] = setTimeout(() => {
+    if (T.callbacks[id]) { delete T.callbacks[id]; toast('Termux zaman aşımı (30 sn)'); }
+  }, 30000);
+  NA.termuxRun(id, cmd);
+}
+function runCodeInTermux(cid, lang) {
+  const el = $(cid); if (!el) return;
+  const code = el.textContent;
+  let cmd = code;
+  const eof = 'MC_EOF_' + Date.now().toString(36);
+  if (lang === 'python' || lang === 'py') cmd = `python3 - << '${eof}'\n${code}\n${eof}`;
+  else if (lang === 'node' || lang === 'js' || lang === 'javascript') cmd = `node - << '${eof}'\n${code}\n${eof}`;
+  toast('Termux\'ta çalıştırılıyor…');
+  runTermuxCallback(cmd, (o, e, c, m) => {
+    const out = [m ? 'Hata: ' + m : '', o, e ? 'STDERR:\n' + e : '', 'Çıkış kodu: ' + c].filter(Boolean).join('\n\n');
+    lastTermuxResult = out;
+    $('termres-title').textContent = '⌨ Termux Çıktısı (kod: ' + c + ')';
+    $('termres-out').textContent = out || '(çıktı yok)';
+    openModal('termres-modal');
+  });
+}
+function sendTermuxResultToClaude() {
+  closeModal('termres-modal');
+  const inp = $('u-in');
+  inp.value = 'Termux çıktısı:\n```\n' + lastTermuxResult.slice(0, 3500) + '\n```\nBuna göre devam et / hatayı düzelt.';
+  autoGrow(inp);
+  inp.focus();
+}
+function openProjExplorer() {
+  const dir = ($('proj-path').value || '~').trim() || '~';
+  S.projPath = dir; save();
+  closeModal('proj-modal');
+  const qDir = dir === '~' ? '~' : (dir.startsWith('~/') ? '~/' + JSON.stringify(dir.slice(2)) : JSON.stringify(dir));
+  $('proj-files-list').innerHTML = '<div class="text-center" style="color:var(--mute);padding:16px">Termux dosyaları listeleniyor…</div>';
+  openModal('proj-files-modal');
+  runTermuxCallback(`cd ${qDir} && find . -maxdepth 2 -not -path '*/.*' -type f | head -n 45`, (o, e, c, m) => {
+    const files = (o || '').split('\n').map(x => x.trim()).filter(Boolean);
+    $('proj-files-list').innerHTML = files.length
+      ? files.map(f => `<button onclick="readProjFile(${JSON.stringify(qDir).replace(/"/g, '&quot;')},${JSON.stringify(f).replace(/"/g, '&quot;')})" class="w-full text-left tap mono" style="padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:#fff">📄 ${esc(f)}</button>`).join('')
+      : `<div class="text-center" style="color:var(--mute);padding:16px">Dosya bulunamadı (${esc(e || m || 'boş')}).</div>`;
+  });
+}
+function readProjFile(qDir, rel) {
+  closeModal('proj-files-modal');
+  toast('Dosya okunuyor…');
+  runTermuxCallback(`cd ${qDir} && head -c 12000 ${JSON.stringify(rel)}`, (o, e) => {
+    const inp = $('u-in');
+    inp.value = (inp.value ? inp.value + '\n\n' : '') + `[Dosya: ${rel}]\n\`\`\`\n` + (o || e || '') + '\n\`\`\`\n';
+    autoGrow(inp);
+    inp.focus();
+    toast(rel + ' mesaj kutusuna eklendi');
+  });
+}
+let lastShotUri = '';
+window.onNativeScreenshot = (uri, name) => {
+  lastShotUri = uri || '';
+  if (!lastShotUri) return;
+  $('ss-name').textContent = name || 'Ekran görüntüsü';
+  $('ss-banner').classList.remove('hidden');
+};
+function attachScreenshotToUnified() {
+  $('ss-banner').classList.add('hidden');
+  openUnified();
+  if (NA && NA.attachUriToUnified && lastShotUri) NA.attachUriToUnified(lastShotUri);
+}
+window.onNativeNetwork = ok => {
+  if (ok) toast('İnternet bağlantısı geri geldi, açık oturumlar yenileniyor');
+};
+function openWizard() {
+  let c = {}; try { c = NA ? JSON.parse(NA.getSettings()) : {}; } catch (e) {}
+  let ts = {}; try { ts = NA ? JSON.parse(NA.termuxStatus()) : {}; } catch (e) {}
+  const row = (ok, title, sub, act) => `<div class="set-row"><div><b style="font-size:12px">${ok ? '✅' : '⚠️'} ${title}</b><br><span style="font-size:10px;color:var(--mute)">${sub}</span></div>${ok ? '<span style="font-size:10px;color:var(--em);font-weight:700">Tamam</span>' : `<button onclick="${act}" class="tap bold" style="padding:6px 10px;border-radius:10px;background:var(--acc);color:#fff;font-size:10.5px">Ayarla</button>`}</div>`;
+  $('wizard-steps').innerHTML = [
+    row(!!c.notifOk, 'Bildirim İzni', 'Limit açılınca haber al', "openSettings()"),
+    row(!!c.battery, 'Pil Kısıtlaması', 'Arka plan alarmları kesilmesin', "NA&&NA.requestBattery()"),
+    row(!!c.exact, 'Tam Zamanlı Alarm', 'Bildirim tam saatinde gelsin', "NA&&NA.openExactAlarmSettings()"),
+    row(!!c.allFiles, 'Tüm Dosyalara Erişim', 'Dahili dosya seçici ve indirmeler için', "NA&&NA.requestAllFiles&&NA.requestAllFiles()"),
+    row(!!(ts.installed && ts.perm), 'Termux Köprüsü (İsteğe bağlı)', 'Kod çalıştırma ve git diff için', "closeModal('wizard-modal');openTerm()")
+  ].join('');
+  openModal('wizard-modal');
+}
+function finishWizard() {
+  S.onboarded = true;
+  save();
+  closeModal('wizard-modal');
+}
+function openProjModal() {
+  $('proj-path').value = S.projPath || '~';
+  openModal('proj-modal');
+}
+function runProjCmd(kind) {
+  const dir = ($('proj-path').value || '~').trim() || '~';
+  S.projPath = dir; save();
+  closeModal('proj-modal');
+  const qDir = dir === '~' ? '~' : (dir.startsWith('~/') ? '~/' + JSON.stringify(dir.slice(2)) : JSON.stringify(dir));
+  let cmd = `cd ${qDir} && ls -la && find . -maxdepth 2 -not -path '*/.*' | head -n 60`;
+  if (kind === 'diff') cmd = `cd ${qDir} && git status -s && echo "--- DIFF ---" && git diff --stat && git diff | head -c 4000`;
+  else if (kind === 'log') cmd = `cd ${qDir} && git log -n 5 --stat`;
+  toast('Proje bilgisi Termux\'tan alınıyor…');
+  runTermuxCallback(cmd, (o, e, c, m) => {
+    const txt = o || e || m || '(çıktı yok)';
+    const inp = $('u-in');
+    inp.value = `[Proje (${dir}) — ${kind}]\n\`\`\`\n` + txt.slice(0, 4000) + '\n\`\`\`\n';
+    autoGrow(inp);
+    inp.focus();
+    toast('Proje çıktısı mesaj kutusuna eklendi');
+  });
+}
+const TQUICK = ['ls', 'pwd', 'hesap', 'pkg update -y', 'pkg install -y nodejs git', 'node -v', 'temizle'];
+$('term-quick').innerHTML = TQUICK.map(c => `<button onclick="termRun('${c}')" class="chip tap mono">${c}</button>`).join('');
+function openTerm() { closeModal('menu-modal'); $('term').classList.remove('hidden'); termStatus(); updAcct(); }
+function closeTerm() { $('term').classList.add('hidden'); }
+function updAcct() { $('term-acct').textContent = 'hesap: ' + (T.acct ? T.acct + '  (~/.claude-hesaplar/' + T.acct + ')' : 'yok'); }
+function termStatus() {
+  const el = $('term-setup'); let st = {};
+  try { st = NA ? JSON.parse(NA.termuxStatus()) : {}; } catch (e) {}
+  el.classList.remove('hidden');
+  if (!NA) { el.textContent = 'Terminal yalnızca APK içinde çalışır.'; return; }
+  if (!st.installed) { el.innerHTML = '<b>Termux kurulu değil.</b> F-Droid üzerinden Termux\'u kur (Play Store sürümü eski ve bu köprüyle çalışmaz).'; return; }
+  if (!st.perm) { el.innerHTML = '<b>İzin gerekli.</b> <button onclick="NA.termuxRequestPerm()" style="text-decoration:underline;font-weight:700">Termux komut izni ver</button>'; return; }
+  el.innerHTML = 'Termux\'ta <b>bir kez</b> şunu çalıştır, sonra Termux\'u tamamen kapatıp aç: <code style="color:#fff">mkdir -p ~/.termux &amp;&amp; echo "allow-external-apps=true" &gt;&gt; ~/.termux/termux.properties</code> <button onclick="copySetup()" style="text-decoration:underline;font-weight:700">Komutu kopyala</button> • <button onclick="$(\'term-setup\').classList.add(\'hidden\')" style="text-decoration:underline">Gizle</button>';
+}
+function copySetup() { if (NA) NA.copy('mkdir -p ~/.termux && echo "allow-external-apps=true" >> ~/.termux/termux.properties'); toast('Komut kopyalandı, Termux\'ta yapıştır'); }
+window.onNativeTermuxPerm = ok => { toast(ok ? 'İzin verildi' : 'İzin verilmedi'); termStatus(); };
+function termPrint(t, col, id) {
+  const d = document.createElement('div');
+  d.style.whiteSpace = 'pre-wrap'; d.style.wordBreak = 'break-word'; d.style.color = col || '#fff';
+  d.textContent = t;
+  if (id) d.dataset.id = id; $('term-out').appendChild(d); $('term-out').scrollTop = $('term-out').scrollHeight; return d;
+}
+function termSend() { const v = $('term-in').value; $('term-in').value = ''; termRun(v); }
+function termHist(d) { if (!T.hist.length) return; T.hi = Math.max(0, Math.min(T.hist.length, T.hi + d)); $('term-in').value = T.hist[T.hi] || ''; }
+function termRun(cmd) {
+  cmd = (cmd || '').trim(); if (!cmd) return;
+  termPrint('$ ' + cmd, 'var(--sky)'); T.hist.push(cmd); T.hi = T.hist.length;
+  const m = cmd.match(/^hesap(?:\s+(\d+))?$/i);
+  if (m) {
+    if (m[1] !== undefined) { T.acct = +m[1]; updAcct(); termPrint(T.acct ? 'Hesap ' + T.acct + ' seçildi. Sonraki komutlar CLAUDE_CONFIG_DIR=~/.claude-hesaplar/' + T.acct + ' ile çalışır.' : 'Hesap seçimi kapatıldı.', 'var(--em)'); }
+    else termPrint('Aktif hesap: ' + (T.acct || 'yok') + '  •  hesap 1, hesap 2 … yaz; hesap 0 kapatır.', 'var(--mute)');
+    return;
+  }
+  if (cmd === 'temizle' || cmd === 'clear') { $('term-out').innerHTML = ''; return; }
+  if (!NA) { termPrint('Yalnızca APK içinde çalışır.', 'var(--rose)'); return; }
+  const id = ++T.id;
+  const full = T.acct > 0 ? 'export CLAUDE_CONFIG_DIR="$HOME/.claude-hesaplar/' + T.acct + '"; mkdir -p "$CLAUDE_CONFIG_DIR"; ' + cmd : cmd;
+  termPrint('… çalışıyor', 'var(--mute)', id);
+  T.timers[id] = setTimeout(() => {
+    const ph = document.querySelector('#term-out [data-id="' + id + '"]');
+    if (ph) { ph.remove(); termPrint('Zaman aşımı (30 sn): Termux yanıt vermedi. Termux\'un açık olduğundan ve allow-external-apps=true ayarının yapıldığından emin olun.', 'var(--amb)'); }
+  }, 30000);
+  NA.termuxRun(id, full);
+}
+window.onNativeTermux = (id, out, err, code, msg) => {
+  if (T.timers[id]) { clearTimeout(T.timers[id]); delete T.timers[id]; }
+  const clean = x => (x || '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '').replace(/\s+$/, '');
+  const o = clean(out), e = clean(err);
+  if (T.callbacks[id]) {
+    const cb = T.callbacks[id];
+    delete T.callbacks[id];
+    cb(o, e, code, msg);
+    return;
+  }
+  const ph = document.querySelector('#term-out [data-id="' + id + '"]'); if (ph) ph.remove();
+  if (msg) termPrint('Hata: ' + msg, 'var(--rose)');
+  if (o) termPrint(o); if (e) termPrint(e, 'var(--amb)');
+  if (!o && !e && !msg) termPrint('(çıktı yok)', 'var(--mute)');
+  termPrint('çıkış kodu: ' + code, code === 0 ? 'var(--em)' : 'var(--rose)');
+};
+
+// ---- Geri tuşu ----
+window.onNativeBack = () => {
+  const open = [...document.querySelectorAll('[id$="-modal"]')].filter(m => !m.classList.contains('hidden'));
+  if (open.length) { closeModal(open[open.length - 1].id); return true; }
+  if (!$('term').classList.contains('hidden')) { closeTerm(); return true; }
+  if (!$('unified').classList.contains('hidden')) { closeUnified(); return true; }
+  return false;
+};
+function setCount(d) {
+  const n = S.slots.length + d;
+  if (n < 3 || n > 12) return;
+  if (d > 0) S.slots.push(mk(n));
+  else { const r = S.slots.pop(); if (NA) NA.cancel(r.id); S.recent = S.recent.filter(x => x !== r.id); if (fsId === r.id) closeFS(); toast(r.code + ' listeden kaldırıldı (giriş verisi telefonda kalır)'); }
+  save(); renderAll(); $('set-count').textContent = S.slots.length; renderUnifiedQueue();
+}
+function setCfg(k, v) {
+  if (!NA) return;
+  NA.setSetting(k, v);
+  if (k === 'lock' && v && !cfg.deviceSecure) toast('Önce telefonda ekran kilidi (PIN/desen/parmak izi) ayarla');
+}
+function exactPerm() { if (NA) NA.openExactAlarmSettings(); }
+function backupCopy() {
+  const t = JSON.stringify(S);
+  if (NA) NA.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+  toast('Yedek panoya kopyalandı');
+}
+function backupFile() {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  if (NA) NA.saveFile('MultiClaude-yedek-' + stamp + '.json', 'application/json', JSON.stringify(S, null, 2));
+  else toast('Yalnızca APK içinde kaydedilebilir');
+}
+function restoreBackup() {
+  try {
+    const o = JSON.parse($('set-restore').value);
+    if (!o.slots || o.slots.length < 3 || o.slots.length > 12) throw new Error('bad');
+    o.slots.forEach(x => { if (!x.color) x.color = COLORS[(x.id - 1) % 8]; if (x.inPool === undefined) x.inPool = true; if (!x.stats) x.stats = { sent: 0, limits: 0, errors: 0 }; });
+    o.days = o.days || {}; o.filter = o.filter || '';
+    o.history = o.history || []; o.recent = o.recent || [];
+    o.prompts = Array.isArray(o.prompts) && o.prompts.length ? o.prompts : DEFAULT_PROMPTS;
+    if (!o.unified || !Array.isArray(o.unified.threads)) {
+      const th = mkThread('Genel Sohbet');
+      o.unified = { mode: 'rr', rrIdx: 0, pinId: o.slots[0].id, tagFilter: '', activeId: th.id, threads: [th] };
+    }
+    S = o; save(); renderAll(); rescheduleAll(); renderUnifiedQueue();
+    $('set-restore').value = ''; closeModal('settings-modal'); toast('Yedek yüklendi');
+  } catch (e) { toast('Geçersiz yedek'); }
+}
+function rescheduleAll() {
+  if (!NA) return;
+  S.slots.forEach(s => {
+    if (isLimited(s)) NA.schedule(s.id, s.resetAt, s.code + ' • ' + s.name + ' aktif!', clockOf(s.resetAt) + ' yenileme saati geldi.');
+    else NA.cancel(s.id);
+  });
+}
+window.onNativeResumed = () => {
+  if (!$('settings-modal').classList.contains('hidden')) openSettings();
+  if (!$('wizard-modal').classList.contains('hidden')) openWizard();
+};
+window.onNativeSettingReset = (k, v) => {
+  if (k === 'sswatch' && $('set-sswatch')) $('set-sswatch').checked = !!v;
+};
+function saveDecoyPin() {
+  const pin = ($('set-decoy-pin').value || '').trim();
+  if (NA && NA.setDecoyPin) NA.setDecoyPin(pin);
+  $('set-decoy-pin').value = '';
+  $('set-decoy-status').textContent = pin ? 'Sahte PIN kaydedildi ✓' : 'Sahte PIN kapatıldı';
+  toast(pin ? 'Sahte PIN kaydedildi' : 'Sahte PIN kaldırıldı');
+}
+window.onNativeDecoy = isDecoy => {
+  activeKey = isDecoy ? DECOY_KEY : KEY;
+  S = loadStateFrom(activeKey);
+  document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
+  closeUnified(); closeFS(); closeTerm();
+  applyTheme(); applyLang(); renderAll();
+};
+function applyTheme() {
+  document.body.classList.remove('theme-oled', 'theme-nord', 'theme-gemini');
+  if (S.theme === 'oled') document.body.classList.add('theme-oled');
+  else if (S.theme === 'nord') document.body.classList.add('theme-nord');
+  else if (S.theme === 'gemini') document.body.classList.add('theme-gemini');
+}
+function setTheme(t) { S.theme = t; save(); applyTheme(); }
+const I18N_EN = {
+  '💬 Birleşik Sıralı Sohbet': '💬 Unified Sequential Chat',
+  'Tüm hesaplar tek pencerede sırayla yanıtlar': 'All accounts reply sequentially in one chat',
+  'Sohbete Geç ›': 'Open Chat ›',
+  'Önerilen Hesap': 'Recommended Account',
+  '☰ Menü': '☰ Menu',
+  'Güncelle': 'Update',
+  '‹ Geri': '‹ Back',
+  'Devret': 'Handoff',
+  'Saati Al': 'Parse Time',
+  'Git': 'Go',
+  'Menü': 'Menu',
+  '💬 Sıralı Sohbet': '💬 Unified Chat',
+  '📊 Analitik & Geçmiş': '📊 Analytics & History',
+  '📁 İndirilenler': '📁 Downloads',
+  '⌨ Terminal': '⌨ Terminal',
+  '⚙ Ayarlar': '⚙ Settings',
+  'Ayarlar': 'Settings',
+  'Bildirimler': 'Notifications',
+  'Okundu': 'Mark Read',
+  'Temizle': 'Clear',
+  'Analitik & Geçmiş': 'Analytics & History',
+  'Sohbet Geçmişi': 'Chat History',
+  '+ Yeni': '+ New',
+  '📌 Proje Hafızası & Sistem Talimatı': '📌 Project Brief & System Prompt',
+  'Ortak Proje Hafızası (5+ hesabın tümüne sabit hedef olarak aktarılır):': 'Shared Project Brief (passed to all accounts as context):',
+  'Sistem Talimatı (isteğe bağlı):': 'System Prompt (optional):',
+  'Etiket Havuzu Filtresi': 'Tag Pool Filter',
+  'Uygula': 'Apply',
+  '▶ Canlı Kod Önizleme': '▶ Live Code Preview',
+  '⌨ Termux Çıktısı': '⌨ Termux Output',
+  '🤖 Çıktıyı Claude\'a Gönder': '🤖 Send Output to Claude',
+  '📁 Proje Klasörü & Git (Termux)': '📁 Project Folder & Git (Termux)',
+  '📂 Dosya Ağacı': '📂 File Tree',
+  '📜 Son 5 Commit (git log)': '📜 Last 5 Commits (git log)',
+  'Metinden Saat Algıla': 'Parse Reset Time',
+  'Saati Ayrıştır & Sayacı Kur': 'Parse Time & Set Timer',
+  'Kur': 'Set',
+  '10 saniyelik bildirim testi': '10-second notification test',
+  'Limiti Kaldır': 'Clear Limit',
+  'Düzenle': 'Edit',
+  'Birleşik Sıralı Sohbet havuzuna dahil': 'Include in Unified Chat pool',
+  'Kaydet': 'Save',
+  'Şimdi denetle': 'Check now',
+  'Şablonları Kaydet': 'Save Templates',
+  'Kopyala': 'Copy',
+  'Yenile': 'Regenerate',
+  'Tanılama bilgisini kopyala': 'Copy diagnostics',
+  'Panoya kopyala': 'Copy to clipboard',
+  '.json Kaydet': 'Save .json',
+  'Yedekten yükle': 'Restore backup',
+  'Bu hesap': 'This account',
+  '🔍 Sayfada ara': '🔍 Find in page',
+  '⚡ Hızlı prompt şablonları': '⚡ Quick prompt templates',
+  '🖥 Masaüstü / Mobil görünüm': '🖥 Desktop / Mobile view',
+  '⤓ Sohbeti Markdown (.md) kaydet': '⤓ Save chat as Markdown (.md)',
+  '⧉ Yüzen pencerede aç': '⧉ Open in floating window',
+  '📌 Ana ekrana kısayol ekle': '📌 Pin shortcut to home',
+  '↻ Sayfayı yenile': '↻ Reload page',
+  'Hangi hesaba gönderilsin?': 'Send to which account?',
+  '💬 Birleşik Sıralı Sohbete Gönder': '💬 Send to Unified Chat',
+  'İndirilenler': 'Downloads',
+  'Çalıştır': 'Run',
+  "Termux'u aç": 'Open Termux',
+  'Uygulama kilidi': 'App lock',
+  'PIN / desen / parmak izi ister (30 sn arka plandan sonra)': 'Requires PIN / pattern / biometric (after 30s in background)',
+  'Ekran görüntüsünü engelle': 'Block screenshots',
+  'Son uygulamalar ekranında içerik gizlenir': 'Hides content in recent apps switcher',
+  'Pano izleyici (Hızlı Sor)': 'Clipboard watcher (Quick Ask)',
+  'Uygulamaya dönünce panodaki metni sorar': 'Prompts copied text when returning to app',
+  'Gizli Mod (Sahte PIN)': 'Decoy Mode (Fake PIN)',
+  'Tema & Dil': 'Theme & Language',
+  'Hesap sayısı': 'Account count',
+  'Bellek havuzu (canlı WebView)': 'Memory pool (live WebViews)',
+  'RAM koruması için aynı anda açık tutulacak oturum': 'Max concurrent WebViews kept in RAM',
+  'İndirme yöntemi': 'Download mode',
+  "Harici: FDM/IDM/ADM'ye gönderir": 'External: sends to FDM/IDM/ADM',
+  'Alarm sağlığı': 'Alarm health',
+  'Güvenilir alarm modu': 'Reliable alarm mode',
+  '(pil tasarrufundan etkilenmez)': '(immune to battery saver)',
+  'Yanıt bitti bildirimi': 'Response complete notification',
+  'Arka plandaki hesap yanıtı bitirince haber verir': 'Notifies when a background account finishes replying',
+  'Prompt Şablonları': 'Prompt Templates',
+  'Dış uygulama bağlantısı (Tasker / MacroDroid)': 'External automation (Tasker / MacroDroid)',
+  'Güncelleme': 'Updates',
+  'Tanılama': 'Diagnostics',
+  'Yedek': 'Backup',
+  'İzole WebView profilleri': 'Isolated WebView profiles'
+};
+const I18N_PH_EN = {
+  'uthread-q': 'Search conversations…',
+  'fs-find-q': 'Find in page…',
+  'fs-limit-text': 'Paste limit notice (e.g. resets at 07:40)',
+  'fs-url': 'Paste login link (https://claude.ai/...)',
+  'parser-text': 'Paste limit notice text (07:40 / 7:40 AM)',
+  'tag-name': 'Account name',
+  'tag-tag': 'Project tag',
+  'tag-icon': 'Icon (emoji, optional)',
+  'set-decoy-pin': 'Set fake PIN (empty = off)',
+  'set-prompts': 'One template per line (Title|Text)',
+  'set-repo': 'GitHub repo (user/repo)',
+  'set-restore': 'Paste backup JSON here',
+  'proj-path': 'Termux project path (e.g. ~/myproj)',
+  'term-in': 'command (e.g. ls, hesap 2)'
+};
+function applyLang() {
+  const en = S.lang === 'en';
+  document.documentElement.lang = S.lang || 'tr';
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walk.nextNode())) {
+    const p = node.parentElement;
+    if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.tagName === 'TEXTAREA') continue;
+    if (!p.dataset.trText && node.nodeValue && node.nodeValue.trim() && I18N_EN[node.nodeValue.trim()] && p.childNodes.length === 1) {
+      p.dataset.trText = node.nodeValue.trim();
+    }
+    if (p.dataset.trText) {
+      node.nodeValue = en ? (I18N_EN[p.dataset.trText] || p.dataset.trText) : p.dataset.trText;
+    }
+  }
+  for (const [id, enPh] of Object.entries(I18N_PH_EN)) {
+    const el = $(id);
+    if (!el) continue;
+    if (!el.dataset.trPh) el.dataset.trPh = el.placeholder || '';
+    el.placeholder = en ? enPh : el.dataset.trPh;
+  }
+  $('u-send-btn').textContent = uBusyId ? '■' : '↑';
+  $('u-in').placeholder = en ? 'Message or attach file… next account continues' : 'Mesaj yaz veya dosya ekle… sıradaki hesap devam eder';
+}
+function setLang(l) { S.lang = l; save(); applyLang(); toast(l === 'en' ? 'Language: EN' : 'Dil: TR'); }
+
+applyTheme();
+applyLang();
+loadNotes();
+rescheduleAll();
+renderAll();
+window.onNativeCommands();
+setTimeout(autoUpdate, 4000);
+if (NA && !S.onboarded) setTimeout(openWizard, 700);
+</script>
+</body>
+</html>
