@@ -1,0 +1,19 @@
+{
+  "name": "multiclaude",
+  "version": "2.0.0",
+  "description": "MultiClaude — Hybrid Claude WebView + Direct Claude API client with token optimization, Web UI, Android APK, and cross-platform CLI",
+  "type": "module",
+  "bin": {
+    "multiclaude": "./cli/multiclaude.mjs",
+    "myapp": "./cli/multiclaude.mjs"
+  },
+  "scripts": {
+    "start": "node ./cli/multiclaude.mjs",
+    "web": "node ./cli/serve.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
