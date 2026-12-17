@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MultiClaude</title>
+<style>
+  :root{
+    --bg:#0C0C0B;--card:#161614;--card2:#1D1D1A;--line:#2A2A26;
+    --txt:#F5F5F2;--mute:#9C9A92;--acc:#D97757;--em:#34D399;--rose:#FB7185;--amb:#FBBF24;
+  }
+  body.oled{--bg:#000;--card:#0D0D0D;--card2:#141414;--line:#222;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{display:flex;flex-direction:column}
+  .brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.3px}
+  .brand small{color:var(--mute);font-size:11px;margin-top:2px}
+  .icon-btn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
+  .wrap{padding:14px 14px 32px;max-width:720px;margin:0 auto}
+  .warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#fde68a;border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:12px;display:none}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .slot{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px}
+  .slot.lim{border-color:rgba(251,113,133,.45);border-left-color:var(--rose)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .code{font-family:ui-monospace,monospace;font-size:11px;font-weight:800}
+  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.14);color:var(--em);border:1px solid rgba(52,211,153,.3)}
+  .pill.lim{background:rgba(251,113,133,.14);color:var(--rose);border-color:rgba(251,113,133,.35)}
+  .name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cd{font-family:ui-monospace,monospace;font-size:12px;font-weight:700;color:var(--rose);background:rgba(251,113,133,.08);padding:5px 8px;border-radius:9px;display:flex;justify-content:space-between}
+  .btns{display:flex;gap:6px;margin-top:2px}
+  .btn{flex:1;border:0;border-radius:10px;padding:9px 6px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn-open{background:var(--acc);color:#fff}
+  .btn-sec{background:var(--card2);color:var(--txt);border:1px solid var(--line);flex:0 0 auto;padding:9px 10px}
+  .edit-btn{background:transparent;border:0;color:var(--mute);font-size:13px;padding:2px 4px;cursor:pointer}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:18px 16px 24px;display:flex;flex-direction:column;gap:12px}
+  .modal h2{margin:0;font-size:16px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;color:var(--mute);font-weight:700}
+  .inp{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:13px;width:100%}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+  .chip.em{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.35);color:var(--em)}
+  .chip.rose{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.35);color:var(--rose)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:12px;font-size:12px;font-weight:600;z-index:99;display:none;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>MultiClaude</h1>
+    <small id="sub">İzole çoklu hesap yöneticisi</small>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="icon-btn" onclick="scanNow()">↻ Tara</button>
+    <button class="icon-btn" onclick="openSettings()">⚙ Ayarlar</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="warn" class="warn">Bu cihazın WebView sürümü çoklu izole profili desteklemiyor. Android System WebView uygulamasını güncelleyin.</div>
+  <div id="grid" class="grid"></div>
+</div>
+
+<!-- Hesap Düzenleme / Sayaç Modal -->
+<div id="edit-bg" class="modal-bg" onclick="if(event.target===this)closeModal('edit-bg')">
+  <div class="modal">
+    <div class="row">
+      <h2 id="edit-title">Hesap Düzenle</h2>
+      <button class="edit-btn" onclick="closeModal('edit-bg')">✕</button>
+    </div>
+    <div class="field">
+      <label>Hesap Adı</label>
+      <input id="e-name" class="inp" placeholder="Örn: Kişisel 1">
+    </div>
+    <div class="field">
+      <label>Not / Etiket</label>
+      <input id="e-tag" class="inp" placeholder="Örn: İş, Genel">
+    </div>
+    <div class="field">
+      <label>Yenileme Sayacı (Limit Bitişi)</label>
+      <div class="presets">
+        <button class="chip" onclick="setTimerHours(1)">+1 sa</button>
+        <button class="chip" onclick="setTimerHours(2)">+2 sa</button>
+        <button class="chip" onclick="setTimerHours(3)">+3 sa</button>
+        <button class="chip" onclick="setTimerHours(5)">+5 sa</button>
+        <button class="chip rose" onclick="clearTimer()">Sıfırla</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Veya Saat Gir (SS:DD)</label>
+      <div style="display:flex;gap:8px">
+        <input id="e-clock" class="inp" placeholder="07:40" style="flex:1">
+        <button class="chip em" onclick="setTimerClock()">Ayarla</button>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn btn-open" onclick="saveSlot()">Kaydet</button>
+      <button class="btn btn-sec" style="color:var(--rose)" onclick="logoutSlot()">Oturumu Temizle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ayarlar Modal -->
+<div id="set-bg" class="modal-bg" onclick="if(event.target===this)closeModal('set-bg')">
+  <div class="modal">
+    <div class="row">
+      <h2>Ayarlar</h2>
+      <button class="edit-btn" onclick="closeModal('set-bg')">✕</button>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Hesap Sayısı</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="chip" onclick="changeCount(-1)">−</button>
+        <b id="s-count" style="min-width:20px;text-align:center">6</b>
+        <button class="chip" onclick="changeCount(1)">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Bellekte Açık Oturum</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="chip" onclick="changeMaxLive(-1)">−</button>
+        <b id="s-live" style="min-width:20px;text-align:center">4</b>
+        <button class="chip" onclick="changeMaxLive(1)">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Tema</span>
+      <select id="s-theme" class="inp" style="width:auto;padding:7px 10px" onchange="setTheme(this.value)">
+        <option value="warm">Koyu</option>
+        <option value="oled">OLED Siyah</option>
+      </select>
+    </div>
+    <button class="btn btn-sec" onclick="closeModal('set-bg')">Kapat</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  const NA = window.AndroidBridge || null;
+  const KEY = 'multiclaude.v2';
+  const COLORS = ['#D97757','#34D399','#38BDF8','#A78BFA','#FBBF24','#FB7185','#2DD4BF','#818CF8'];
+  const pad = n => String(n).padStart(2,'0');
+
+  function makeSlot(i){
+    return {
+      id: i,
+      code: 'S' + pad(i),
+      name: 'Hesap ' + i,
+      tag: 'Genel',
+      color: COLORS[(i - 1) % COLORS.length],
+      resetAt: 0
+    };
+  }
+
+  function loadState(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.slots) && raw.slots.length) {
+        return {
+          theme: raw.theme === 'oled' ? 'oled' : 'warm',
+          slots: raw.slots.map((s, idx) => ({
+            id: s.id || (idx + 1),
+            code: s.code || ('S' + pad(s.id || (idx + 1))),
+            name: s.name || ('Hesap ' + (s.id || (idx + 1))),
+            tag: s.tag || 'Genel',
+            color: s.color || COLORS[idx % COLORS.length],
+            resetAt: Number(s.resetAt) || 0
+          }))
+        };
+      }
+    } catch (e) {}
+    return {
+      theme: 'warm',
+      slots: [1,2,3,4,5,6].map(makeSlot)
+    };
+  }
+
+  let S = loadState();
+  let editId = 0;
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.style.display = 'none'; }, 1800);
+  }
+
+  function esc(str){
+    return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function fmtLeft(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0 ? `${h}sa ${pad(m)}dk` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function fmtClock(ms){
+    const d = new Date(ms);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function isLimited(s){
+    return s.resetAt && s.resetAt > Date.now();
+  }
+
+  function render(){
+    document.body.classList.toggle('oled', S.theme === 'oled');
+    const readyCount = S.slots.filter(s => !isLimited(s)).length;
+    document.getElementById('sub').textContent = `${readyCount} / ${S.slots.length} hesap müsait`;
+
+    const grid = document.getElementById('grid');
+    grid.innerHTML = S.slots.map(s => {
+      const lim = isLimited(s);
+      return `<div class="slot ${lim ? 'lim' : ''}" style="border-left-color:${esc(s.color)}">
+        <div class="row">
+          <span class="code" style="color:${esc(s.color)}">${esc(s.code)}</span>
+          <div style="display:flex;align-items:center;gap:4px">
+            <span class="pill ${lim ? 'lim' : ''}">${lim ? fmtClock(s.resetAt) : 'Müsait'}</span>
+            <button class="edit-btn" onclick="openEdit(${s.id})" title="Düzenle">✎</button>
+          </div>
+        </div>
+        <div>
+          <div class="name">${esc(s.name)}</div>
+          <div class="tag">${esc(s.tag)}</div>
+        </div>
+        ${lim ? `<div class="cd"><span>Kalan</span><b id="cd-${s.id}">${fmtLeft((s.resetAt - Date.now())/1000)}</b></div>` : ''}
+        <div class="btns">
+          <button class="btn btn-open" onclick="openSlot(${s.id})">Aç</button>
+          <button class="btn btn-sec" onclick="openEdit(${s.id})" title="Sayaç">⏱</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  window.openSlot = function(id){
+    const s = S.slots.find(x => x.id === id);
+    if (!s) return;
+    if (NA && NA.openSlot) {
+      NA.openSlot(s.id, s.code + ' • ' + s.name);
+    } else {
+      window.open('https://claude.ai/', '_blank');
+    }
+  };
+
+  window.openEdit = function(id){
+    const s = S.slots.find(x => x.id === id);
+    if (!s) return;
+    editId = id;
+    document.getElementById('edit-title').textContent = s.code + ' Düzenle';
+    document.getElementById('e-name').value = s.name;
+    document.getElementById('e-tag').value = s.tag;
+    document.getElementById('e-clock').value = '';
+    document.getElementById('edit-bg').classList.add('open');
+  };
+
+  window.saveSlot = function(){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s) return;
+    const n = document.getElementById('e-name').value.trim();
+    const t = document.getElementById('e-tag').value.trim();
+    if (n) s.name = n;
+    s.tag = t || 'Genel';
+    save(); render(); closeModal('edit-bg');
+    toast('Kaydedildi');
+  };
+
+  function scheduleAlarm(s){
+    if (!NA || !NA.schedule || !s || !s.resetAt || s.resetAt <= Date.now()) return;
+    try {
+      NA.schedule(s.id, s.resetAt, s.code + ' • ' + s.name + ' aktif!', fmtClock(s.resetAt) + ' yenileme saati geldi.');
+    } catch (e) {}
+  }
+
+  function cancelAlarm(id){
+    if (!NA || !NA.cancel) return;
+    try { NA.cancel(id); } catch (e) {}
+  }
+
+  function parseLimitEpoch(text){
+    const t = String(text || '');
+    const now = Date.now();
+    // Örn: "2 saat", "3 hours", "45 dakika", "30 mins"
+    const relH = t.match(/(\d+)\s*(saat|sa|hours?|hrs?)/i);
+    const relM = t.match(/(\d+)\s*(dakika|dk|minutes?|mins?)/i);
+    if (relH || relM) {
+      const h = relH ? parseInt(relH[1], 10) : 0;
+      const m = relM ? parseInt(relM[1], 10) : 0;
+      const totalMs = (h * 60 + m) * 60 * 1000;
+      if (totalMs > 60_000 && totalMs <= 24 * 3600 * 1000) return now + totalMs;
+    }
+    // Örn: "07:40", "7:40 PM", "14.30"
+    const clk = t.match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i);
+    if (clk) {
+      let hh = parseInt(clk[1], 10);
+      const mm = parseInt(clk[2], 10);
+      const ap = (clk[3] || '').toLowerCase();
+      if (ap === 'pm' && hh < 12) hh += 12;
+      if (ap === 'am' && hh === 12) hh = 0;
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        const d = new Date();
+        d.setHours(hh, mm, 0, 0);
+        if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+        return d.getTime();
+      }
+    }
+    return 0;
+  }
+
+  window.onNativeLimitText = function(slotId, text){
+    const s = S.slots.find(x => x.id === slotId);
+    if (!s) return;
+    const at = parseLimitEpoch(text);
+    if (!at || at <= Date.now()) return;
+    // Aynı saat zaten kuruluysa tekrar bildirim/toast üretme
+    if (s.resetAt && Math.abs(s.resetAt - at) < 90_000) return;
+    s.resetAt = at;
+    scheduleAlarm(s);
+    save(); render();
+    toast(`${s.code} otomatik sayaç: ${fmtClock(at)}`);
+  };
+
+  window.scanNow = function(){
+    if (NA && NA.scanNow) NA.scanNow();
+    else toast('Sadece APK içinde çalışır');
+  };
+
+  window.setTimerHours = function(h){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s) return;
+    s.resetAt = Date.now() + h * 3600 * 1000;
+    scheduleAlarm(s);
+    save(); render(); closeModal('edit-bg');
+    toast(`${s.code} sayacı: ${fmtClock(s.resetAt)}`);
+  };
+
+  window.setTimerClock = function(){
+    const s = S.slots.find(x => x.id === editId);
+    const val = document.getElementById('e-clock').value.trim();
+    const m = val.match(/^(\d{1,2})[:.](\d{2})$/);
+    if (!s || !m) { toast('Örn: 07:40'); return; }
+    const hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) { toast('Geçersiz saat'); return; }
+    const d = new Date();
+    d.setHours(hh, mm, 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    s.resetAt = d.getTime();
+    scheduleAlarm(s);
+    save(); render(); closeModal('edit-bg');
+    toast(`${s.code} sayacı: ${fmtClock(s.resetAt)}`);
+  };
+
+  window.clearTimer = function(){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s) return;
+    s.resetAt = 0;
+    cancelAlarm(s.id);
+    save(); render(); closeModal('edit-bg');
+    toast('Sayaç sıfırlandı');
+  };
+
+  window.logoutSlot = function(){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s) return;
+    if (!confirm(s.name + ' oturumu ve çerezleri temizlensin mi?')) return;
+    if (NA && NA.clearSlot) NA.clearSlot(s.id);
+    s.resetAt = 0;
+    save(); render(); closeModal('edit-bg');
+  };
+
+  window.openSettings = function(){
+    document.getElementById('s-count').textContent = S.slots.length;
+    document.getElementById('s-live').textContent = NA && NA.getMaxLive ? NA.getMaxLive() : 4;
+    document.getElementById('s-theme').value = S.theme;
+    document.getElementById('set-bg').classList.add('open');
+  };
+
+  window.changeCount = function(delta){
+    const next = S.slots.length + delta;
+    if (next < 1 || next > 12) return;
+    if (delta > 0) {
+      const nextId = S.slots.length + 1;
+      S.slots.push(makeSlot(nextId));
+    } else {
+      S.slots.pop();
+    }
+    document.getElementById('s-count').textContent = S.slots.length;
+    save(); render();
+  };
+
+  window.changeMaxLive = function(delta){
+    if (!NA || !NA.getMaxLive) { toast('Sadece APK içinde ayarlanır'); return; }
+    const next = Math.max(2, Math.min(12, NA.getMaxLive() + delta));
+    NA.setMaxLive(next);
+    document.getElementById('s-live').textContent = next;
+  };
+
+  window.setTheme = function(t){
+    S.theme = t === 'oled' ? 'oled' : 'warm';
+    save(); render();
+  };
+
+  window.closeModal = function(id){
+    document.getElementById(id).classList.remove('open');
+  };
+
+  if (NA && NA.supported && !NA.supported()) {
+    document.getElementById('warn').style.display = 'block';
+  }
+
+  function tick(){
+    let expired = false;
+    for (const s of S.slots) {
+      if (!s.resetAt) continue;
+      if (s.resetAt <= Date.now()) { s.resetAt = 0; expired = true; continue; }
+      const el = document.getElementById('cd-' + s.id);
+      if (el) el.textContent = fmtLeft((s.resetAt - Date.now()) / 1000);
+    }
+    if (expired) { save(); render(); }
+  }
+  render();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
