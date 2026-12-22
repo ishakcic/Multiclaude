@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="ext_downloads" path="Download/" />
+    <external-files-path name="ext_pictures" path="Pictures/" />
+    <cache-path name="camera_cache" path="camera/" />
+    <files-path name="internal_files" path="." />
+</paths>

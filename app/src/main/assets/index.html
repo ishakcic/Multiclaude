@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MultiClaude</title>
+<style>
+  :root{
+    --bg:#0C0C0B;--card:#161614;--card2:#1D1D1A;--line:#2A2A26;
+    --txt:#F5F5F2;--mute:#9C9A92;--acc:#D97757;--em:#34D399;--rose:#FB7185;--amb:#FBBF24;
+  }
+  body.oled{--bg:#000;--card:#0D0D0D;--card2:#141414;--line:#222;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column}
+  .brand h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
+  .brand small{color:var(--mute);font-size:11px;margin-top:2px}
+  .hdr-actions{display:flex;gap:6px;align-items:center}
+  .icon-btn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:11px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .wrap{padding:12px 12px 36px;max-width:860px;margin:0 auto}
+  .warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#fde68a;border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:12px;display:none;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .warn button{background:var(--amb);color:#111;border:0;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer}
+
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .grid.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  @media(min-width:600px){.grid.compact{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .grid.list{grid-template-columns:1fr;gap:8px}
+
+  .slot{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:15px;padding:11px;display:flex;flex-direction:column;gap:8px}
+  .slot.lim{border-color:rgba(251,113,133,.45);border-left-color:var(--rose)}
+  .slot.auth{border-color:rgba(251,191,36,.45);border-left-color:var(--amb)}
+
+  .grid.compact .slot{padding:9px;gap:6px;border-radius:12px}
+  .grid.compact .tag,.grid.compact .btn-sec{display:none}
+  .grid.compact .name{font-size:13px}
+  .grid.compact .btn{padding:7px 6px;font-size:11px}
+
+  .grid.list .slot{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 12px;gap:10px}
+  .grid.list .list-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+  .grid.list .list-info{min-width:0;flex:1}
+  .grid.list .cd{padding:4px 8px}
+  .grid.list .btns{margin-top:0;flex:0 0 auto}
+
+  .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .code{font-family:ui-monospace,monospace;font-size:11px;font-weight:800}
+  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.14);color:var(--em);border:1px solid rgba(52,211,153,.3);white-space:nowrap}
+  .pill.lim{background:rgba(251,113,133,.14);color:var(--rose);border-color:rgba(251,113,133,.35)}
+  .pill.auth{background:rgba(251,191,36,.14);color:var(--amb);border-color:rgba(251,191,36,.35)}
+  .name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cd{font-family:ui-monospace,monospace;font-size:11px;font-weight:700;color:var(--rose);background:rgba(251,113,133,.08);padding:5px 8px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ring-wrap{display:inline-flex;align-items:center;gap:6px}
+  .ring{width:22px;height:22px;transform:rotate(-90deg);flex:0 0 auto}
+  .ring circle{fill:none;stroke-width:3}
+  .ring .bg{stroke:rgba(251,113,133,.2)}
+  .ring .fg{stroke:var(--rose);stroke-linecap:round;transition:stroke-dashoffset .4s linear}
+
+  .btns{display:flex;gap:6px;margin-top:2px}
+  .btn{flex:1;border:0;border-radius:10px;padding:8px 8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-open{background:var(--acc);color:#fff}
+  .btn-sec{background:var(--card2);color:var(--txt);border:1px solid var(--line);flex:0 0 auto;padding:8px 10px}
+  .edit-btn{background:transparent;border:0;color:var(--mute);font-size:13px;padding:2px 4px;cursor:pointer}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:520px;max-height:85vh;overflow-y:auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:12px}
+  .modal h2{margin:0;font-size:16px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;color:var(--mute);font-weight:700}
+  .inp{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:13px;width:100%}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .chip.em{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.35);color:var(--em)}
+  .chip.rose{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.35);color:var(--rose)}
+  .chip.active{background:var(--acc);border-color:var(--acc);color:#fff}
+
+  .dl-item{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+  .dl-name{font-size:13px;font-weight:700;word-break:break-all}
+  .dl-meta{font-size:11px;color:var(--mute)}
+  .empty{text-align:center;color:var(--mute);font-size:13px;padding:20px 8px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:12px;font-size:12px;font-weight:600;z-index:99;display:none;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>MultiClaude</h1>
+    <small id="sub">İzole çoklu hesap yöneticisi</small>
+  </div>
+  <div class="hdr-actions">
+    <button class="icon-btn" onclick="openDownloads()" title="İndirilenler">↓</button>
+    <button class="icon-btn" onclick="scanNow()">↻ Tara</button>
+    <button class="icon-btn" onclick="openSettings()">⚙</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="warn" class="warn">
+    <span>Bu cihazın WebView sürümü çoklu izole profili desteklemiyor.</span>
+    <button onclick="openPlayStore()">Güncelle</button>
+  </div>
+  <div id="grid" class="grid"></div>
+</div>
+
+<!-- Hesap Düzenleme / Sayaç Modal -->
+<div id="edit-bg" class="modal-bg" onclick="if(event.target===this)closeModal('edit-bg')">
+  <div class="modal">
+    <div class="row">
+      <h2 id="edit-title">Hesap Düzenle</h2>
+      <button class="edit-btn" onclick="closeModal('edit-bg')">✕</button>
+    </div>
+    <div class="field">
+      <label>Hesap Adı</label>
+      <input id="e-name" class="inp" placeholder="Örn: Kişisel 1">
+    </div>
+    <div class="field">
+      <label>Not / Etiket</label>
+      <input id="e-tag" class="inp" placeholder="Örn: İş, Kod, Genel">
+    </div>
+    <div class="field">
+      <label>Yenileme Sayacı (Limit Bitişi)</label>
+      <div class="presets">
+        <button class="chip" onclick="setTimerHours(1)">+1 sa</button>
+        <button class="chip" onclick="setTimerHours(2)">+2 sa</button>
+        <button class="chip" onclick="setTimerHours(3)">+3 sa</button>
+        <button class="chip" onclick="setTimerHours(5)">+5 sa</button>
+        <button id="btn-avg" class="chip em" style="display:none" onclick="setTimerAverage()">Ort: +5sa</button>
+        <button class="chip rose" onclick="clearTimer()">Sıfırla</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Veya Saat Gir (SS:DD)</label>
+      <div style="display:flex;gap:8px">
+        <input id="e-clock" class="inp" placeholder="07:40" style="flex:1">
+        <button class="chip em" onclick="setTimerClock()">Ayarla</button>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn btn-open" onclick="saveSlot()">Kaydet</button>
+      <button class="btn btn-sec" style="color:var(--rose)" onclick="logoutSlot()">Oturumu Temizle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ayarlar Modal -->
+<div id="set-bg" class="modal-bg" onclick="if(event.target===this)closeModal('set-bg')">
+  <div class="modal">
+    <div class="row">
+      <h2>Ayarlar</h2>
+      <button class="edit-btn" onclick="closeModal('set-bg')">✕</button>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Hesap Sayısı</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="chip" onclick="changeCount(-1)">−</button>
+        <b id="s-count" style="min-width:20px;text-align:center">6</b>
+        <button class="chip" onclick="changeCount(1)">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div style="font-size:13px;font-weight:700">Bellekte Açık Oturum</div>
+        <small id="s-ram-hint" style="color:var(--mute);font-size:11px">RAM önerisi: 4</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button id="s-auto-ram" class="chip" onclick="toggleAutoRam()">Oto</button>
+        <button class="chip" onclick="changeMaxLive(-1)">−</button>
+        <b id="s-live" style="min-width:18px;text-align:center">4</b>
+        <button class="chip" onclick="changeMaxLive(1)">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Görünüm Modu</span>
+      <div class="presets">
+        <button id="vm-grid" class="chip" onclick="setViewMode('grid')">Kart</button>
+        <button id="vm-compact" class="chip" onclick="setViewMode('compact')">Kompakt</button>
+        <button id="vm-list" class="chip" onclick="setViewMode('list')">Liste</button>
+      </div>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Tema</span>
+      <select id="s-theme" class="inp" style="width:auto;padding:7px 10px" onchange="setTheme(this.value)">
+        <option value="warm">Koyu</option>
+        <option value="oled">OLED Siyah</option>
+        <option value="material">Material You</option>
+      </select>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;font-weight:700">Son açılan hesaba devam et</span>
+      <button id="s-auto-resume" class="chip" onclick="toggleAutoResume()">Kapalı</button>
+    </div>
+    <button class="btn btn-sec" onclick="closeModal('set-bg')">Kapat</button>
+  </div>
+</div>
+
+<!-- İndirilenler Modal -->
+<div id="dl-bg" class="modal-bg" onclick="if(event.target===this)closeModal('dl-bg')">
+  <div class="modal">
+    <div class="row">
+      <h2>İndirilenler</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="chip rose" style="padding:5px 8px;font-size:11px" onclick="clearDownloads()">Temizle</button>
+        <button class="edit-btn" onclick="closeModal('dl-bg')">✕</button>
+      </div>
+    </div>
+    <div id="dl-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  const NA = window.AndroidBridge || null;
+  const LEGACY_KEY = 'multiclaude.v2';
+  const RING_C = 2 * Math.PI * 8;
+  const pad = n => String(n).padStart(2,'0');
+
+  let S = {
+    theme: 'warm',
+    viewMode: 'grid',
+    autoRam: true,
+    maxLive: 4,
+    recommendedMaxLive: 4,
+    effectiveMaxLive: 4,
+    autoResume: false,
+    materialAccent: '',
+    slots: []
+  };
+  let editId = 0;
+
+  function loadInitialState(){
+    if (NA && NA.getStateJson) {
+      try {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy && NA.migrateLegacy) {
+          NA.migrateLegacy(legacy);
+          localStorage.removeItem(LEGACY_KEY);
+        }
+        const parsed = JSON.parse(NA.getStateJson());
+        if (parsed && Array.isArray(parsed.slots)) S = parsed;
+      } catch (e) {}
+    } else {
+      S.slots = [1,2,3,4,5,6].map(i => ({
+        id: i, code: 'S' + pad(i), name: 'Hesap ' + i, tag: 'Genel',
+        color: '#D97757', resetAt: 0, resetStartAt: 0, desktop: false, needsAuth: false, avgResetMs: 0
+      }));
+    }
+  }
+
+  window.onNativeState = function(jsonStr){
+    try {
+      const next = JSON.parse(jsonStr);
+      if (next && Array.isArray(next.slots)) {
+        S = next;
+        render();
+        syncSettingsUi();
+      }
+    } catch (e) {}
+  };
+
+  window.onNativeDownloadsChanged = function(){
+    if (document.getElementById('dl-bg').classList.contains('open')) {
+      renderDownloads();
+    }
+  };
+
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.style.display = 'none'; }, 1900);
+  }
+
+  function esc(str){
+    return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function fmtLeft(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0 ? `${h}sa ${pad(m)}dk` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function fmtDurationShort(ms){
+    const totalMin = Math.max(1, Math.round(ms / 60000));
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? (m > 0 ? `${h}sa ${m}dk` : `${h}sa`) : `${m}dk`;
+  }
+
+  function fmtClock(ms){
+    const d = new Date(ms);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function fmtBytes(b){
+    if (!b || b <= 0) return '';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function isLimited(s){
+    return s.resetAt && s.resetAt > Date.now();
+  }
+
+  function ringOffset(s){
+    const now = Date.now();
+    const total = (s.resetAt && s.resetStartAt && s.resetAt > s.resetStartAt)
+      ? (s.resetAt - s.resetStartAt) : (5 * 3600 * 1000);
+    const left = Math.max(0, s.resetAt - now);
+    const ratio = Math.max(0, Math.min(1, left / total));
+    return RING_C * (1 - ratio);
+  }
+
+  function applyTheme(){
+    document.body.classList.toggle('oled', S.theme === 'oled');
+    if (S.theme === 'material' && S.materialAccent) {
+      document.documentElement.style.setProperty('--acc', S.materialAccent);
+    } else {
+      document.documentElement.style.setProperty('--acc', '#D97757');
+    }
+  }
+
+  function render(){
+    applyTheme();
+    const readyCount = S.slots.filter(s => !isLimited(s) && !s.needsAuth).length;
+    document.getElementById('sub').textContent = `${readyCount} / ${S.slots.length} hesap müsait`;
+
+    const grid = document.getElementById('grid');
+    grid.className = 'grid ' + (S.viewMode === 'compact' ? 'compact' : (S.viewMode === 'list' ? 'list' : ''));
+
+    grid.innerHTML = S.slots.map(s => {
+      const lim = isLimited(s);
+      const auth = !!s.needsAuth;
+      const cls = lim ? 'lim' : (auth ? 'auth' : '');
+      const pillTxt = lim ? fmtClock(s.resetAt) : (auth ? 'Giriş Gerekli' : 'Müsait');
+      const pillCls = lim ? 'lim' : (auth ? 'auth' : '');
+      const desktopBadge = s.desktop ? ' • PC' : '';
+      const ringSvg = lim
+        ? `<svg class="ring" viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="8"/><circle id="rg-${s.id}" class="fg" cx="11" cy="11" r="8" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${ringOffset(s).toFixed(2)}"/></svg>`
+        : '';
+
+      if (S.viewMode === 'list') {
+        return `<div class="slot ${cls}" style="border-left-color:${esc(s.color)}">
+          <div class="list-main">
+            <span class="code" style="color:${esc(s.color)}">${esc(s.code)}</span>
+            <div class="list-info">
+              <div class="name">${esc(s.name)}</div>
+              <div class="tag">${esc(s.tag + desktopBadge)}</div>
+            </div>
+            ${lim ? `<div class="cd">${ringSvg}<b id="cd-${s.id}">${fmtLeft((s.resetAt - Date.now())/1000)}</b></div>` : `<span class="pill ${pillCls}">${pillTxt}</span>`}
+          </div>
+          <div class="btns">
+            <button class="btn btn-sec" onclick="openEdit(${s.id})">⏱</button>
+            <button class="btn btn-open" onclick="openSlot(${s.id})">Aç</button>
+          </div>
+        </div>`;
+      }
+
+      return `<div class="slot ${cls}" style="border-left-color:${esc(s.color)}">
+        <div class="row">
+          <span class="code" style="color:${esc(s.color)}">${esc(s.code)}</span>
+          <div style="display:flex;align-items:center;gap:4px">
+            <span class="pill ${pillCls}">${pillTxt}</span>
+            <button class="edit-btn" onclick="openEdit(${s.id})" title="Düzenle">✎</button>
+          </div>
+        </div>
+        <div>
+          <div class="name">${esc(s.name)}</div>
+          <div class="tag">${esc(s.tag + desktopBadge)}</div>
+        </div>
+        ${lim ? `<div class="cd"><span class="ring-wrap">${ringSvg}<span>Kalan</span></span><b id="cd-${s.id}">${fmtLeft((s.resetAt - Date.now())/1000)}</b></div>` : ''}
+        <div class="btns">
+          <button class="btn btn-open" onclick="openSlot(${s.id})">Aç</button>
+          <button class="btn btn-sec" onclick="openEdit(${s.id})" title="Sayaç">⏱</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function syncSettingsUi(){
+    document.getElementById('s-count').textContent = S.slots.length;
+    document.getElementById('s-live').textContent = S.effectiveMaxLive || S.maxLive || 4;
+    document.getElementById('s-ram-hint').textContent = `RAM önerisi: ${S.recommendedMaxLive || 4}`;
+    document.getElementById('s-auto-ram').classList.toggle('active', !!S.autoRam);
+    document.getElementById('s-theme').value = S.theme || 'warm';
+    document.getElementById('vm-grid').classList.toggle('active', S.viewMode === 'grid');
+    document.getElementById('vm-compact').classList.toggle('active', S.viewMode === 'compact');
+    document.getElementById('vm-list').classList.toggle('active', S.viewMode === 'list');
+    const ar = document.getElementById('s-auto-resume');
+    ar.textContent = S.autoResume ? 'Açık' : 'Kapalı';
+    ar.classList.toggle('active', !!S.autoResume);
+  }
+
+  window.openSlot = function(id){
+    const s = S.slots.find(x => x.id === id);
+    if (!s) return;
+    if (NA && NA.openSlot) NA.openSlot(s.id, s.code + ' • ' + s.name);
+    else window.open('https://claude.ai/', '_blank');
+  };
+
+  window.openEdit = function(id){
+    const s = S.slots.find(x => x.id === id);
+    if (!s) return;
+    editId = id;
+    document.getElementById('edit-title').textContent = s.code + ' Düzenle';
+    document.getElementById('e-name').value = s.name;
+    document.getElementById('e-tag').value = s.tag;
+    document.getElementById('e-clock').value = '';
+    const avgBtn = document.getElementById('btn-avg');
+    if (s.avgResetMs && s.avgResetMs > 60000) {
+      avgBtn.style.display = 'inline-block';
+      avgBtn.textContent = 'Ort: +' + fmtDurationShort(s.avgResetMs);
+    } else {
+      avgBtn.style.display = 'none';
+    }
+    document.getElementById('edit-bg').classList.add('open');
+  };
+
+  window.saveSlot = function(){
+    const n = document.getElementById('e-name').value.trim();
+    const t = document.getElementById('e-tag').value.trim();
+    if (NA && NA.updateSlotMeta) NA.updateSlotMeta(editId, n, t);
+    closeModal('edit-bg');
+    toast('Kaydedildi');
+  };
+
+  window.setTimerHours = function(h){
+    const at = Date.now() + h * 3600 * 1000;
+    if (NA && NA.setTimer) NA.setTimer(editId, at);
+    closeModal('edit-bg');
+    toast(`Sayaç: ${fmtClock(at)}`);
+  };
+
+  window.setTimerAverage = function(){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s || !s.avgResetMs) return;
+    const at = Date.now() + s.avgResetMs;
+    if (NA && NA.setTimer) NA.setTimer(editId, at);
+    closeModal('edit-bg');
+    toast(`Ortalama sayaç: ${fmtClock(at)}`);
+  };
+
+  window.setTimerClock = function(){
+    const val = document.getElementById('e-clock').value.trim();
+    const m = val.match(/^(\d{1,2})[:.](\d{2})$/);
+    if (!m) { toast('Örn: 07:40'); return; }
+    const hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) { toast('Geçersiz saat'); return; }
+    const d = new Date();
+    d.setHours(hh, mm, 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    if (NA && NA.setTimer) NA.setTimer(editId, d.getTime());
+    closeModal('edit-bg');
+    toast(`Sayaç: ${fmtClock(d.getTime())}`);
+  };
+
+  window.clearTimer = function(){
+    if (NA && NA.setTimer) NA.setTimer(editId, 0);
+    closeModal('edit-bg');
+    toast('Sayaç sıfırlandı');
+  };
+
+  window.logoutSlot = function(){
+    const s = S.slots.find(x => x.id === editId);
+    if (!s) return;
+    if (!confirm(s.name + ' oturumu ve çerezleri temizlensin mi?')) return;
+    if (NA && NA.clearSlot) NA.clearSlot(s.id);
+    closeModal('edit-bg');
+  };
+
+  window.scanNow = function(){
+    if (NA && NA.scanNow) NA.scanNow();
+    else toast('Sadece APK içinde çalışır');
+  };
+
+  window.openSettings = function(){
+    syncSettingsUi();
+    document.getElementById('set-bg').classList.add('open');
+  };
+
+  window.changeCount = function(delta){
+    if (delta > 0) {
+      if (S.slots.length >= 12) return;
+      if (NA && NA.addSlot) NA.addSlot();
+    } else {
+      if (S.slots.length <= 1) return;
+      const last = S.slots[S.slots.length - 1];
+      if (!confirm(`${last.code} • ${last.name} kartı kaldırılsın mı?`)) return;
+      if (NA && NA.removeLastSlot) NA.removeLastSlot();
+    }
+  };
+
+  window.toggleAutoRam = function(){
+    if (NA && NA.setAutoRam) NA.setAutoRam(!S.autoRam);
+  };
+
+  window.changeMaxLive = function(delta){
+    const cur = S.effectiveMaxLive || S.maxLive || 4;
+    const next = Math.max(2, Math.min(12, cur + delta));
+    if (NA && NA.setMaxLive) NA.setMaxLive(next);
+  };
+
+  window.setViewMode = function(mode){
+    if (NA && NA.setViewMode) NA.setViewMode(mode);
+  };
+
+  window.setTheme = function(t){
+    if (NA && NA.setTheme) NA.setTheme(t);
+  };
+
+  window.toggleAutoResume = function(){
+    if (NA && NA.setAutoResume) NA.setAutoResume(!S.autoResume);
+  };
+
+  window.openPlayStore = function(){
+    if (NA && NA.openWebViewPlayStore) NA.openWebViewPlayStore();
+  };
+
+  window.openDownloads = function(){
+    renderDownloads();
+    document.getElementById('dl-bg').classList.add('open');
+  };
+
+  function renderDownloads(){
+    const el = document.getElementById('dl-list');
+    let list = [];
+    if (NA && NA.getDownloadsJson) {
+      try { list = JSON.parse(NA.getDownloadsJson() || '[]'); } catch (e) { list = []; }
+    }
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">Henüz indirilen dosya yok.</div>';
+      return;
+    }
+    el.innerHTML = list.map(d => {
+      const dt = new Date(d.ts || Date.now());
+      const dateStr = `${pad(dt.getDate())}.${pad(dt.getMonth()+1)} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+      const sizeStr = fmtBytes(d.size);
+      const meta = [dateStr, sizeStr, d.mime].filter(Boolean).join(' • ');
+      return `<div class="dl-item">
+        <div class="dl-name">${esc(d.name)}</div>
+        <div class="dl-meta">${esc(meta)}</div>
+        <div class="presets">
+          <button class="chip em" onclick="openDl(${JSON.stringify(d.uri || '')}, ${JSON.stringify(d.mime || '*/*')})">Aç</button>
+          <button class="chip" onclick="shareDl(${JSON.stringify(d.uri || '')}, ${JSON.stringify(d.mime || '*/*')})">Paylaş</button>
+          <button class="chip rose" onclick="removeDl(${JSON.stringify(d.id || '')})">Sil</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  window.openDl = function(uri, mime){
+    if (NA && NA.openDownload) NA.openDownload(uri, mime);
+  };
+  window.shareDl = function(uri, mime){
+    if (NA && NA.shareDownload) NA.shareDownload(uri, mime);
+  };
+  window.removeDl = function(id){
+    if (NA && NA.removeDownload) NA.removeDownload(id);
+  };
+  window.clearDownloads = function(){
+    if (!confirm('İndirme geçmişi temizlensin mi?')) return;
+    if (NA && NA.clearDownloads) NA.clearDownloads();
+  };
+
+  window.closeModal = function(id){
+    document.getElementById(id).classList.remove('open');
+  };
+
+  if (NA && NA.supported && !NA.supported()) {
+    document.getElementById('warn').style.display = 'flex';
+  }
+
+  function tick(){
+    let expired = false;
+    const now = Date.now();
+    for (const s of S.slots) {
+      if (!s.resetAt) continue;
+      if (s.resetAt <= now) { s.resetAt = 0; expired = true; continue; }
+      const el = document.getElementById('cd-' + s.id);
+      if (el) el.textContent = fmtLeft((s.resetAt - now) / 1000);
+      const rg = document.getElementById('rg-' + s.id);
+      if (rg) rg.setAttribute('stroke-dashoffset', ringOffset(s).toFixed(2));
+    }
+    if (expired) render();
+  }
+
+  loadInitialState();
+  render();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
