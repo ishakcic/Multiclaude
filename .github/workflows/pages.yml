@@ -1,0 +1,29 @@
+name: Web sitesini yayınla
+
+# Önce: Settings → Pages → Source = "GitHub Actions". Sonra bu workflow'u Actions sekmesinden çalıştırın.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siteyi hazırla
+        run: |
+          mkdir site
+          cp app/src/main/assets/multiclaude*.html app/src/main/assets/mc-shell.js site/
+          echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=multiclaude.html">' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
