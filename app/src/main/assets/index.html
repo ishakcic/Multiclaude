@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MultiClaude</title>
+<style>
+  :root{
+    --bg:#111110;
+    --bg2:#181816;
+    --surface:rgba(28,28,26,.88);
+    --surface-solid:#1A1A18;
+    --line:rgba(255,255,255,.085);
+    --line-soft:rgba(255,255,255,.06);
+    --txt:#F4F2EC;
+    --mut:#9A968E;
+    --mut2:#75716A;
+    --acc:#D97757;
+    --acc-glow:rgba(217,119,87,.34);
+    --mint:#34D399;
+    --mint-bg:rgba(52,211,153,.13);
+    --mint-bd:rgba(52,211,153,.32);
+    --amb:#E6A15C;
+    --amb-bg:rgba(230,161,92,.14);
+    --blue:#6CA6E8;
+    --blue-bg:rgba(108,166,232,.14);
+    --rose:#FB7185;
+    --rose-bg:rgba(251,113,133,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100%;
+    background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Inter,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+  }
+  body{
+    display:flex;justify-content:center;
+    background:radial-gradient(circle at 50% 0%,#1B1A18 0%,#111110 58%);
+  }
+  .app{
+    width:100%;max-width:460px;min-height:100vh;
+    padding:max(14px, env(safe-area-inset-top)) 18px calc(108px + env(safe-area-inset-bottom));
+    position:relative;
+  }
+
+  /* Header */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 2px 16px;
+    border-bottom:1px solid var(--line-soft);
+    margin-bottom:18px;
+  }
+  .brand{
+    font-size:21px;font-weight:700;letter-spacing:-.025em;color:#F7F5EF;margin:0;
+  }
+  .top-actions{display:flex;align-items:center;gap:4px}
+  .icon-btn{
+    width:38px;height:38px;border-radius:12px;border:0;background:transparent;
+    color:#C9C5BC;display:grid;place-items:center;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .icon-btn:active{background:rgba(255,255,255,.08);color:#fff}
+  .icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Search drawer */
+  .search-wrap{
+    display:none;margin:-6px 0 14px;
+  }
+  .search-wrap.open{display:block}
+  .search-input{
+    width:100%;padding:11px 14px;border-radius:14px;
+    background:#191917;border:1px solid var(--line);
+    color:var(--txt);font-size:14px;outline:none;
+  }
+  .search-input:focus{border-color:rgba(217,119,87,.5)}
+
+  /* Hero Bento Card */
+  .hero{
+    position:relative;overflow:hidden;
+    border-radius:22px;padding:18px 18px 17px;
+    background:
+      radial-gradient(circle at 78% 82%, rgba(217,119,87,.22) 0%, rgba(217,119,87,0) 56%),
+      radial-gradient(circle at 18% 92%, rgba(217,119,87,.14) 0%, rgba(217,119,87,0) 48%),
+      linear-gradient(155deg,#262421 0%,#1B1917 58%,#1A1715 100%);
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 18px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.07);
+    margin-bottom:14px;
+  }
+  .hero-top{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    margin-bottom:26px;
+  }
+  .hero-title{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+  .hero-sub{font-size:13px;color:var(--mut);margin:0}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:99px;
+    font-size:12px;font-weight:600;white-space:nowrap;
+    background:var(--mint-bg);border:1px solid var(--mint-bd);color:var(--mint);
+  }
+  .status-pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block;box-shadow:0 0 8px currentColor}
+  .status-pill.limited{background:var(--amb-bg);border-color:rgba(230,161,92,.35);color:var(--amb)}
+  .status-pill.auth{background:var(--rose-bg);border-color:rgba(251,113,133,.35);color:var(--rose)}
+
+  .hero-bottom{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .hero-cta{
+    border:0;border-radius:13px;cursor:pointer;
+    padding:12px 18px;
+    background:#F7F3EC;color:#171513;
+    font-size:14.5px;font-weight:700;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;gap:8px;
+    box-shadow:0 6px 24px rgba(217,119,87,.28), 0 2px 6px rgba(0,0,0,.35);
+    transition:transform .12s,opacity .12s;
+  }
+  .hero-cta:active{transform:scale(.97);opacity:.92}
+  .hero-cta svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+  .hero-ring{
+    position:relative;width:72px;height:72px;flex:0 0 72px;
+    display:grid;place-items:center;
+    filter:drop-shadow(0 0 10px rgba(217,119,87,.22));
+  }
+  .hero-ring svg{width:72px;height:72px;transform:rotate(-90deg)}
+  .hero-ring span{
+    position:absolute;font-size:14.5px;font-weight:700;letter-spacing:-.02em;color:#F7F5EF;
+  }
+
+  /* Two Stat Tiles */
+  .stats-row{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;
+    margin-bottom:24px;
+  }
+  .stat-tile{
+    border-radius:18px;padding:14px 15px;
+    background:linear-gradient(160deg,#1F1F1D 0%,#171715 100%);
+    border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    min-height:84px;
+    display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .stat-tile.ok-tint{
+    background:radial-gradient(circle at 80% 95%,rgba(52,211,153,.11),transparent 62%),linear-gradient(160deg,#1F201E 0%,#161716 100%);
+  }
+  .stat-lbl{font-size:12px;color:var(--mut);margin:0 0 8px}
+  .stat-val{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .stat-val strong{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .stat-val em{font-style:normal;font-size:14px;font-weight:600;color:var(--mint);margin-left:5px}
+  .stat-mini-ring{width:19px;height:19px;flex:0 0 19px;transform:rotate(-90deg);opacity:.85}
+  .mini-bar{
+    height:3px;width:100%;border-radius:99px;background:rgba(255,255,255,.08);
+    overflow:hidden;margin-top:9px;
+  }
+  .mini-bar i{
+    display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#F5F0E8 0%,#D97757 100%);
+  }
+
+  /* Section Header */
+  .sec-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin:0 2px 10px;
+  }
+  .sec-head h2{font-size:16px;font-weight:650;margin:0;letter-spacing:-.015em}
+  .sec-link{
+    border:0;background:transparent;color:var(--mut);
+    font-size:12.5px;font-weight:500;cursor:pointer;padding:4px 2px;
+  }
+  .sec-link:active{color:#fff}
+
+  /* Account Rows */
+  .acc-list{display:flex;flex-direction:column}
+  .acc-row{
+    display:flex;align-items:center;gap:13px;
+    padding:13px 2px;
+    border-bottom:1px solid var(--line-soft);
+    cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;
+    width:100%;text-align:left;color:inherit;
+    transition:background .12s;
+  }
+  .acc-row:active{background:rgba(255,255,255,.04);border-radius:12px}
+  .acc-row:last-child{border-bottom:0}
+  .acc-ring{
+    position:relative;width:44px;height:44px;flex:0 0 44px;
+    display:grid;place-items:center;
+  }
+  .acc-ring svg{width:44px;height:44px;transform:rotate(-90deg)}
+  .acc-ring span{
+    position:absolute;font-size:13px;font-weight:700;letter-spacing:.01em;
+  }
+  .acc-mid{flex:1;min-width:0}
+  .acc-mid strong{display:block;font-size:15px;font-weight:650;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acc-mid small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acc-badge{
+    padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:600;
+    white-space:nowrap;flex-shrink:0;
+  }
+  .acc-badge.ready{background:var(--mint-bg);color:var(--mint);border:1px solid rgba(52,211,153,.28)}
+  .acc-badge.amb{background:var(--amb-bg);color:var(--amb);border:1px solid rgba(230,161,92,.25)}
+  .acc-badge.blue{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(108,166,232,.25)}
+  .acc-badge.auth{background:var(--rose-bg);color:var(--rose);border:1px solid rgba(251,113,133,.28)}
+  .chev{width:14px;height:14px;stroke:var(--mut2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  /* Secondary Views */
+  .view{display:none}
+  .view.active{display:block}
+  .card{
+    border-radius:18px;padding:14px;margin-bottom:12px;
+    background:linear-gradient(160deg,#1E1E1C 0%,#161614 100%);
+    border:1px solid var(--line);
+  }
+  .card h3{margin:0 0 10px;font-size:14.5px;font-weight:650}
+  .setting-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .setting-row:last-child{border-bottom:0;padding-bottom:2px}
+  .setting-row strong{display:block;font-size:13.5px;font-weight:600}
+  .setting-row small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+  .toggle{
+    width:44px;height:25px;border-radius:99px;border:1px solid rgba(255,255,255,.1);
+    background:#282825;position:relative;cursor:pointer;flex:0 0 44px;transition:background .18s;
+  }
+  .toggle::after{
+    content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+    background:#D7D3CA;transition:transform .18s,background .18s;
+  }
+  .toggle.on{background:rgba(217,119,87,.85);border-color:rgba(217,119,87,.9)}
+  .toggle.on::after{transform:translateX(19px);background:#fff}
+
+  .btn{
+    border:1px solid var(--line);background:#232320;color:var(--txt);
+    border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .btn.danger{background:var(--rose-bg);border-color:rgba(251,113,133,.3);color:var(--rose)}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+  .dl-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .dl-item:last-child{border-bottom:0}
+  .dl-meta{min-width:0;flex:1}
+  .dl-meta strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-meta small{display:block;font-size:11.5px;color:var(--mut)}
+
+  .empty{text-align:center;padding:24px 12px;color:var(--mut);font-size:13px}
+
+  /* Floating Bottom Dock */
+  .dock-wrap{
+    position:fixed;left:0;right:0;bottom:max(14px, env(safe-area-inset-bottom));
+    display:flex;justify-content:center;padding:0 18px;pointer-events:none;z-index:50;
+  }
+  .dock-inner{
+    width:100%;max-width:424px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    pointer-events:auto;
+  }
+  .pill-nav{
+    flex:1;height:56px;border-radius:99px;padding:5px;
+    display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
+    background:rgba(30,29,27,.84);
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 16px 38px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .nav-btn{
+    height:44px;border-radius:99px;border:0;background:transparent;
+    color:#8F8B82;display:grid;place-items:center;cursor:pointer;
+    transition:background .18s,color .18s;
+  }
+  .nav-btn.active{
+    background:rgba(255,255,255,.11);color:#F7F5EF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .nav-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+  .fab{
+    width:56px;height:56px;border-radius:50%;border:0;flex:0 0 56px;
+    background:radial-gradient(circle at 35% 30%,#EC8F6D 0%,#D97757 60%,#BA5B3E 100%);
+    color:#fff;font-size:28px;font-weight:300;line-height:1;
+    display:grid;place-items:center;cursor:pointer;
+    box-shadow:0 12px 28px rgba(217,119,87,.38), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .12s;
+  }
+  .fab:active{transform:scale(.94)}
+
+  /* Modal Sheet */
+  .backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);
+    display:none;align-items:flex-end;justify-content:center;z-index:80;padding:12px;
+  }
+  .backdrop.open{display:flex}
+  .sheet{
+    width:100%;max-width:440px;border-radius:24px;padding:18px;
+    background:#191917;border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 24px 60px rgba(0,0,0,.65);
+    max-height:82vh;overflow-y:auto;
+  }
+  .sheet h3{margin:0 0 12px;font-size:17px}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:5px}
+  .field input,.field textarea{
+    width:100%;padding:10px 12px;border-radius:12px;
+    background:#121210;border:1px solid var(--line);color:var(--txt);font-size:13.5px;outline:none;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:84px;transform:translateX(-50%);
+    background:rgba(28,28,26,.96);color:#F7F5EF;border:1px solid rgba(255,255,255,.12);
+    padding:9px 15px;border-radius:99px;font-size:12.5px;font-weight:500;
+    z-index:99;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;
+  }
+  .toast.show{opacity:1}
+
+  /* v2.4 Modern Stats & Sleek Polish */
+  .view.active{animation:mcFade .2s ease}
+  @keyframes mcFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .stat-tile.acc-tint{
+    background:radial-gradient(circle at 82% 94%,rgba(217,119,87,.16),transparent 62%),linear-gradient(160deg,#211E1C 0%,#171615 100%);
+    border-color:rgba(217,119,87,.22);
+  }
+  .chart-card{
+    border-radius:20px;padding:16px 15px 14px;margin-bottom:12px;
+    background:linear-gradient(165deg,#1F1E1C 0%,#161614 100%);
+    border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .chart-head h3{margin:0;font-size:14.5px;font-weight:650}
+  .chart-sub{font-size:11.5px;color:var(--mut)}
+  .bar-chart{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;
+    height:112px;padding:0 2px;
+  }
+  .bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .bar-num{font-size:10.5px;font-weight:700;color:#C8C3B8;min-height:13px}
+  .bar-track{
+    width:100%;max-width:28px;height:74px;border-radius:10px;
+    background:rgba(255,255,255,.045);display:flex;align-items:flex-end;overflow:hidden;
+    border:1px solid rgba(255,255,255,.04);
+  }
+  .bar-fill{
+    width:100%;border-radius:9px;
+    background:linear-gradient(180deg,#5C5953 0%,#35332F 100%);
+    transition:height .35s cubic-bezier(.2,.9,.2,1);
+    min-height:4px;
+  }
+  .bar-col.today .bar-fill{
+    background:linear-gradient(180deg,#EE9372 0%,#D97757 100%);
+    box-shadow:0 0 14px rgba(217,119,87,.42);
+  }
+  .bar-col.today .bar-num{color:#F7F5EF}
+  .bar-lbl{font-size:10.5px;color:var(--mut);font-weight:500}
+  .bar-col.today .bar-lbl{color:var(--acc);font-weight:700}
+  .breakdown-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .breakdown-row:last-child{border-bottom:0;padding-bottom:2px}
+  .breakdown-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .breakdown-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+  .breakdown-left strong{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .breakdown-left small{font-size:11px;color:var(--mut);display:block}
+  .breakdown-pills{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .kpi-chip{
+    padding:4px 8px;border-radius:8px;font-size:11px;font-weight:650;
+    background:rgba(255,255,255,.06);color:#DDD8CE;white-space:nowrap;
+  }
+  .kpi-chip.hit{background:var(--amb-bg);color:var(--amb);border:1px solid rgba(230,161,92,.24)}
+  .kpi-chip.wk{background:rgba(217,119,87,.14);color:#F0A286;border:1px solid rgba(217,119,87,.24)}
+
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <h1 class="brand" id="topTitle">MultiClaude</h1>
+    <div class="top-actions">
+      <button class="icon-btn" id="searchToggleBtn" aria-label="Ara" onclick="toggleSearch()">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="icon-btn" aria-label="Ayarlar" onclick="switchView('settings')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.38 1.26.98 1.54.17.08.35.12.53.12H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="search-wrap" id="searchWrap">
+    <input class="search-input" id="searchInput" type="search" placeholder="Hesap ara…" oninput="onSearch(this.value)">
+  </div>
+
+  <!-- HOME: Birebir Bento Tasarımı -->
+  <section class="view active" id="view-home"></section>
+
+  <!-- HESAPLAR: Tüm Slotlar & Yönetim -->
+  <section class="view" id="view-accounts"></section>
+
+  <!-- İSTATİSTİK & İNDİRİLENLER (Gerçek Veriler) -->
+  <section class="view" id="view-stats"></section>
+
+  <!-- AYARLAR -->
+  <section class="view" id="view-settings"></section>
+</main>
+
+<!-- Floating Bottom Pill Dock -->
+<div class="dock-wrap">
+  <div class="dock-inner">
+    <nav class="pill-nav" aria-label="Ana menü">
+      <button class="nav-btn active" id="nav-home" onclick="switchView('home')" aria-label="Ana Sayfa">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <button class="nav-btn" id="nav-accounts" onclick="switchView('accounts')" aria-label="Hesaplar">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </button>
+      <button class="nav-btn" id="nav-stats" onclick="switchView('stats')" aria-label="Durum">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>
+      </button>
+      <button class="nav-btn" id="nav-settings" onclick="switchView('settings')" aria-label="Ayarlar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.38 1.26.98 1.54.17.08.35.12.53.12H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </nav>
+    <button class="fab" onclick="addAccount()" aria-label="Hesap ekle">+</button>
+  </div>
+</div>
+
+<!-- Edit / Timer / Backup Modal -->
+<div class="backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="modalSheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const NA = window.AndroidBridge || null;
+  let currentView = "home";
+  let searchQuery = "";
+  let toastTimer = null;
+
+  const fallbackState = {
+    theme: "warm",
+    viewMode: "grid",
+    autoRam: true,
+    maxLive: 4,
+    recommendedMaxLive: 4,
+    effectiveMaxLive: 4,
+    autoResume: false,
+    renameBeforeDl: true,
+    autoOpenDl: false,
+    autoShareDl: false,
+    appLock: false,
+    totalHitsToday: 4,
+    totalHitsWeek: 19,
+    weeklyBars: [
+      { label: "Per", count: 2 },
+      { label: "Cum", count: 4 },
+      { label: "Cmt", count: 1 },
+      { label: "Paz", count: 3 },
+      { label: "Pzt", count: 2 },
+      { label: "Sal", count: 3 },
+      { label: "Çar", count: 4 }
+    ],
+    slots: [
+      { id: 1, code: "İŞ", name: "İş Hesabı", tag: "Son aktif: 2 dk önce", color: "#34D399", resetAt: 0, resetStartAt: 0, needsAuth: false, limitHitsToday: 1, limitHitsWeek: 5, avgResetMs: 10800000 },
+      { id: 2, code: "KD", name: "Kodlama", tag: "Geliştirme", color: "#6CA6E8", resetAt: Date.now() + 42*60000, resetStartAt: Date.now() - 60*60000, needsAuth: false, limitHitsToday: 2, limitHitsWeek: 8, avgResetMs: 7200000 },
+      { id: 3, code: "AR", name: "Araştırma", tag: "Analiz", color: "#D97757", resetAt: Date.now() + 72*60000, resetStartAt: Date.now() - 35*60000, needsAuth: false, limitHitsToday: 1, limitHitsWeek: 5, avgResetMs: 10800000 },
+      { id: 4, code: "KŞ", name: "Kişisel", tag: "Günlük", color: "#E6A15C", resetAt: Date.now() + 125*60000, resetStartAt: Date.now() - 30*60000, needsAuth: false, limitHitsToday: 0, limitHitsWeek: 2, avgResetMs: 0 },
+      { id: 5, code: "YD", name: "Yedek", tag: "Aktif yedek hesap", color: "#6CA6E8", resetAt: 0, resetStartAt: 0, needsAuth: false, limitHitsToday: 0, limitHitsWeek: 2, avgResetMs: 0 },
+      { id: 6, code: "TS", name: "Test", tag: "Giriş gerekli", color: "#FB7185", resetAt: 0, resetStartAt: 0, needsAuth: true, limitHitsToday: 0, limitHitsWeek: 2, avgResetMs: 0 }
+    ]
+  };
+
+  let state = loadState();
+
+  function loadState(){
+    if (NA && NA.getStateJson) {
+      try {
+        const parsed = JSON.parse(NA.getStateJson());
+        if (parsed && Array.isArray(parsed.slots)) return parsed;
+      } catch(e){}
+    }
+    return JSON.parse(JSON.stringify(fallbackState));
+  }
+
+  function loadDownloads(){
+    if (NA && NA.getDownloadsJson) {
+      try {
+        const arr = JSON.parse(NA.getDownloadsJson());
+        if (Array.isArray(arr)) return arr;
+      } catch(e){}
+    }
+    return [];
+  }
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function initials(s){
+    if (s.code && s.code.length <= 2 && !/^S\d+$/i.test(s.code)) return s.code.toUpperCase();
+    const parts = String(s.name || "H").trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(s.name || "H").slice(0,2).toUpperCase();
+  }
+
+  function fmtRemain(ms){
+    if (ms <= 0) return "Hazır";
+    const totalMin = Math.ceil(ms / 60000);
+    if (totalMin < 60) return totalMin + " dk";
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h + "s " + String(m).padStart(2,"0") + "dk";
+  }
+
+  function fmtClock(epoch){
+    const d = new Date(epoch);
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+
+  function slotStatus(s, now){
+    if (s.needsAuth) return "auth";
+    if (s.resetAt && s.resetAt > now) return "limited";
+    return "ready";
+  }
+
+  function slotProgress(s, now){
+    if (s.needsAuth) return 0.15;
+    if (!s.resetAt || s.resetAt <= now) return 1;
+    const total = Math.max(60000, (s.resetAt - (s.resetStartAt || (now - 3600000))));
+    const elapsed = Math.max(0, total - (s.resetAt - now));
+    return Math.max(0.12, Math.min(0.95, elapsed / total));
+  }
+
+  function esc(str){
+    return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function ringSvg(size, stroke, pct, color){
+    const r = (size - stroke) / 2;
+    const c = 2 * Math.PI * r;
+    const off = c * (1 - pct);
+    return `<svg viewBox="0 0 ${size} ${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="rgba(255,255,255,.11)" stroke-width="${stroke}" fill="none"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" fill="none"
+        stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    </svg>`;
+  }
+
+  function openSlot(id){
+    const s = state.slots.find(x => x.id === id);
+    if (NA && NA.openSlot) NA.openSlot(id, s ? s.name : "");
+    else toast((s ? s.name : "Hesap") + " oturumu açılıyor");
+  }
+
+  function renderHome(){
+    const now = Date.now();
+    const slots = state.slots || [];
+    const ready = slots.filter(s => slotStatus(s, now) === "ready");
+    const limited = slots.filter(s => slotStatus(s, now) === "limited").sort((a,b) => a.resetAt - b.resetAt);
+    const hero = ready[0] || limited[0] || slots[0];
+    const heroStatus = hero ? slotStatus(hero, now) : "ready";
+    const heroPct = hero ? Math.round(slotProgress(hero, now) * 100) : 100;
+    const soon = limited[0] || null;
+    const soonRemain = soon ? soon.resetAt - now : 0;
+    const soonPct = soon ? Math.round(slotProgress(soon, now) * 100) : 100;
+
+    const q = searchQuery.trim().toLowerCase();
+    const listSlots = slots.filter(s => {
+      if (!q && hero && s.id === hero.id && slots.length > 4) return false;
+      if (!q) return true;
+      return (s.name || "").toLowerCase().includes(q) || (s.tag || "").toLowerCase().includes(q);
+    }).slice(0, q ? 12 : 4);
+
+    document.getElementById("view-home").innerHTML = `
+      ${hero ? `
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <h2 class="hero-title">${esc(hero.name)}</h2>
+            <p class="hero-sub">${heroStatus === "ready" ? esc(hero.tag || "Kullanıma hazır") : heroStatus === "auth" ? "Yeniden giriş gerekiyor" : fmtClock(hero.resetAt) + " sıfırlanıyor"}</p>
+          </div>
+          <span class="status-pill ${heroStatus === "limited" ? "limited" : heroStatus === "auth" ? "auth" : ""}">
+            <i></i>${heroStatus === "ready" ? "Hazır" : heroStatus === "auth" ? "Giriş" : fmtRemain(hero.resetAt - now)}
+          </span>
+        </div>
+        <div class="hero-bottom">
+          <button class="hero-cta" onclick="openSlot(${hero.id})">
+            Sohbete Gir
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="hero-ring">
+            <svg viewBox="0 0 72 72">
+              <defs>
+                <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="${heroStatus === 'ready' ? '#F6EFE6' : heroStatus === 'auth' ? '#FB7185' : '#E6A15C'}"/>
+                  <stop offset="100%" stop-color="#D97757"/>
+                </linearGradient>
+              </defs>
+              <circle cx="36" cy="36" r="32" stroke="rgba(255,255,255,.12)" stroke-width="3.2" fill="none"/>
+              <circle cx="36" cy="36" r="32" stroke="url(#heroGrad)" stroke-width="3.2" fill="none"
+                stroke-linecap="round" stroke-dasharray="${(2*Math.PI*32).toFixed(1)}"
+                stroke-dashoffset="${(2*Math.PI*32*(1 - heroPct/100)).toFixed(1)}"/>
+            </svg>
+            <span>${heroPct}%</span>
+          </div>
+        </div>
+      </div>` : ""}
+
+      <div class="stats-row">
+        <div class="stat-tile ok-tint">
+          <p class="stat-lbl">Durum</p>
+          <div class="stat-val">
+            <div><strong>${ready.length}/${slots.length}</strong><em>Hazır</em></div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <p class="stat-lbl">Sonraki Sıfırlama</p>
+          <div class="stat-val">
+            <strong style="font-size:21px">${soon ? fmtRemain(soonRemain) : "Yok"}</strong>
+            <svg class="stat-mini-ring" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="8" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>
+              <circle cx="10" cy="10" r="8" stroke="#E8DED2" stroke-width="2" fill="none"
+                stroke-dasharray="50.3" stroke-dashoffset="${(50.3*(1-soonPct/100)).toFixed(1)}"/>
+            </svg>
+          </div>
+          <div class="mini-bar"><i style="width:${soon ? soonPct : 100}%"></i></div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <h2>Hesaplar</h2>
+        <button class="sec-link" onclick="switchView('accounts')">Tümünü Gör</button>
+      </div>
+
+      <div class="acc-list">
+        ${listSlots.length ? listSlots.map((s, idx) => renderAccountRow(s, now, idx)).join("") : `<div class="empty">Eşleşen hesap bulunamadı</div>`}
+      </div>
+    `;
+  }
+
+  function renderAccountRow(s, now, idx){
+    const st = slotStatus(s, now);
+    const pct = slotProgress(s, now);
+    const ringColor = st === "ready" ? (s.color || "#6CA6E8") : st === "auth" ? "#FB7185" : (idx % 3 === 1 ? "#D97757" : idx % 3 === 2 ? "#E6A15C" : "#6CA6E8");
+    const badgeCls = st === "ready" ? "ready" : st === "auth" ? "auth" : (idx % 3 === 1 ? "blue" : "amb");
+    const badgeTxt = st === "ready" ? "Hazır" : st === "auth" ? "Giriş" : fmtRemain(s.resetAt - now);
+    const sub = st === "ready" ? (s.tag || "Aktif yedek hesap") : st === "auth" ? "Yeniden giriş gerekli" : fmtClock(s.resetAt) + " sıfırlanıyor";
+    return `
+      <button class="acc-row" onclick="openSlot(${s.id})" oncontextmenu="event.preventDefault();openSlotModal(${s.id})">
+        <div class="acc-ring">
+          ${ringSvg(44, 2.8, pct, ringColor)}
+          <span style="color:${st === 'ready' ? '#7CE2B9' : ringColor}">${esc(initials(s))}</span>
+        </div>
+        <div class="acc-mid">
+          <strong>${esc(s.name)}</strong>
+          <small>${esc(sub)}</small>
+        </div>
+        <span class="acc-badge ${badgeCls}">${esc(badgeTxt)}</span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    `;
+  }
+
+  function renderAccounts(){
+    const now = Date.now();
+    const q = searchQuery.trim().toLowerCase();
+    const list = (state.slots || []).filter(s => !q || (s.name||"").toLowerCase().includes(q) || (s.tag||"").toLowerCase().includes(q));
+    document.getElementById("view-accounts").innerHTML = `
+      <div class="sec-head">
+        <h2>Tüm Hesaplar (${list.length})</h2>
+        <button class="sec-link" onclick="scanNow()">Limit Tara</button>
+      </div>
+      <div class="card" style="padding:4px 14px">
+        <div class="acc-list">
+          ${list.map((s, idx) => `
+            <div class="acc-row" style="cursor:default">
+              <div class="acc-ring" onclick="openSlot(${s.id})" style="cursor:pointer">
+                ${ringSvg(44, 2.8, slotProgress(s, now), slotStatus(s, now) === 'ready' ? '#34D399' : '#D97757')}
+                <span style="color:${slotStatus(s, now) === 'ready' ? '#7CE2B9' : '#F4F2EC'}">${esc(initials(s))}</span>
+              </div>
+              <div class="acc-mid" onclick="openSlot(${s.id})" style="cursor:pointer">
+                <strong>${esc(s.name)}</strong>
+                <small>${esc(s.tag || "Genel")} · ${slotStatus(s, now) === 'ready' ? 'Hazır' : fmtRemain(s.resetAt - now)}</small>
+              </div>
+              <button class="btn" onclick="openSlotModal(${s.id})">Düzenle</button>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="addAccount()">+ Hesap Ekle</button>
+        <button class="btn danger" onclick="removeLastAccount()">Son Hesabı Kaldır</button>
+      </div>
+    `;
+  }
+
+  function renderStats(){
+    const slots = state.slots || [];
+    const totalToday = (typeof state.totalHitsToday === "number")
+      ? state.totalHitsToday
+      : slots.reduce((a,b) => a + (b.limitHitsToday || 0), 0);
+    const totalWeek = (typeof state.totalHitsWeek === "number")
+      ? state.totalHitsWeek
+      : slots.reduce((a,b) => a + (b.limitHitsWeek || b.limitHitsToday || 0), 0);
+    const bars = Array.isArray(state.weeklyBars) && state.weeklyBars.length === 7
+      ? state.weeklyBars
+      : [
+          { label: "G-6", count: 0 }, { label: "G-5", count: 0 }, { label: "G-4", count: 0 },
+          { label: "G-3", count: 0 }, { label: "G-2", count: 0 }, { label: "Dün", count: 0 },
+          { label: "Bug", count: totalToday }
+        ];
+    const maxCount = Math.max(1, ...bars.map(b => b.count || 0));
+    const downloads = loadDownloads();
+
+    document.getElementById("view-stats").innerHTML = `
+      <div class="stats-row" style="margin-bottom:12px">
+        <div class="stat-tile acc-tint">
+          <p class="stat-lbl">Günlük Kısıtlama</p>
+          <div class="stat-val"><strong>${totalToday}</strong><em style="color:var(--acc)">kez</em></div>
+        </div>
+        <div class="stat-tile ok-tint">
+          <p class="stat-lbl">Haftalık Kısıtlama</p>
+          <div class="stat-val"><strong>${totalWeek}</strong><em style="color:var(--mint)">7 gün</em></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>Son 7 Gün</h3>
+          <span class="chart-sub">Günlük toplam limit</span>
+        </div>
+        <div class="bar-chart">
+          ${bars.map((b, i) => {
+            const cnt = b.count || 0;
+            const hPct = cnt === 0 ? 5 : Math.max(16, Math.round((cnt / maxCount) * 100));
+            const isToday = i === bars.length - 1;
+            return `
+              <div class="bar-col ${isToday ? 'today' : ''}">
+                <span class="bar-num">${cnt}</span>
+                <div class="bar-track"><div class="bar-fill" style="height:${hPct}%"></div></div>
+                <span class="bar-lbl">${esc(b.label || "")}</span>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0">Hesap Bazlı Kısıtlama</h3>
+          <span class="chart-sub">Bugün / 7 Gün</span>
+        </div>
+        ${slots.map(s => {
+          const td = s.limitHitsToday || 0;
+          const wk = s.limitHitsWeek || td;
+          const avg = s.avgResetMs > 0 ? ("Ort. yenileme " + fmtRemain(s.avgResetMs)) : "Henüz ölçülmedi";
+          return `
+            <div class="breakdown-row">
+              <div class="breakdown-left">
+                <i class="breakdown-dot" style="background:${s.color || '#D97757'}"></i>
+                <div>
+                  <strong>${esc(s.name)}</strong>
+                  <small>${esc(avg)}</small>
+                </div>
+              </div>
+              <div class="breakdown-pills">
+                <span class="kpi-chip ${td > 0 ? 'hit' : ''}">${td} bugün</span>
+                <span class="kpi-chip ${wk > 0 ? 'wk' : ''}">${wk} hafta</span>
+              </div>
+            </div>`;
+        }).join("")}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0">İndirme Geçmişi</h3>
+          <button class="sec-link" onclick="openDownloadsFolder()">Klasörü Aç</button>
+        </div>
+        ${downloads.length ? downloads.slice(0,15).map(d => `
+          <div class="dl-item">
+            <div class="dl-meta">
+              <strong>${esc(d.name || "Dosya")}</strong>
+              <small>${esc(d.status || "")}</small>
+            </div>
+            <div style="display:flex;gap:6px">
+              ${d.uri ? `<button class="btn" onclick="openDl('${esc(d.uri)}','${esc(d.mime||'*/*')}')">Aç</button>` : ""}
+              ${d.status === 'failed' && d.url ? `<button class="btn" onclick="retryDl('${esc(d.id)}','${esc(d.url)}','${esc(d.name)}','${esc(d.mime||'*/*')}')">Tekrar</button>` : ""}
+            </div>
+          </div>
+        `).join("") : `<div class="empty">Henüz indirme kaydı yok</div>`}
+        ${downloads.length ? `<div class="btn-row"><button class="btn danger" onclick="clearDownloads()">Geçmişi Temizle</button></div>` : ""}
+      </div>
+    `;
+  }
+
+  function toggleHtml(label, desc, on, action){
+    return `<div class="setting-row">
+      <div><strong>${label}</strong><small>${desc}</small></div>
+      <button class="toggle ${on ? 'on' : ''}" onclick="${action}" aria-label="${label}"></button>
+    </div>`;
+  }
+
+  function renderSettings(){
+    document.getElementById("view-settings").innerHTML = `
+      <div class="card">
+        <h3>Performans & Oturum</h3>
+        ${toggleHtml("Otomatik RAM Yönetimi", "Cihaz belleğine göre açık WebView sayısını ayarlar (Öneri: " + (state.recommendedMaxLive||4) + ")", state.autoRam, "toggleSetting('autoRam')")}
+        ${toggleHtml("Son Hesaba Devam Et", "Uygulama açılınca son kullanılan oturumu açar", state.autoResume, "toggleSetting('autoResume')")}
+        ${toggleHtml("Uygulama Kilidi", "Açılışta doğrulama ister", state.appLock, "toggleSetting('appLock')")}
+      </div>
+      <div class="card">
+        <h3>İndirmeler</h3>
+        ${toggleHtml("İndirmeden Önce Yeniden Adlandır", "Dosya adını kaydetmeden önce sorar", state.renameBeforeDl, "toggleSetting('renameBeforeDl')")}
+        ${toggleHtml("Otomatik Aç", "İndirme bitince dosyayı açar", state.autoOpenDl, "toggleSetting('autoOpenDl')")}
+        ${toggleHtml("Otomatik Paylaş", "İndirme bitince paylaş menüsünü açar", state.autoShareDl, "toggleSetting('autoShareDl')")}
+      </div>
+      <div class="card">
+        <h3>Yedek & Güncelleme</h3>
+        <div class="btn-row">
+          <button class="btn" onclick="exportBackup()">Yedeği Kopyala</button>
+          <button class="btn" onclick="openRestoreModal()">Yedek Geri Yükle</button>
+          <button class="btn primary" onclick="checkForUpdate()">Güncelleme Kontrolü</button>
+          <button class="btn" onclick="openWebViewPlayStore()">WebView Güncelle</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function render(){
+    if (currentView === "home") renderHome();
+    else if (currentView === "accounts") renderAccounts();
+    else if (currentView === "stats") renderStats();
+    else if (currentView === "settings") renderSettings();
+  }
+
+  window.switchView = function(v){
+    currentView = v;
+    document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
+    document.getElementById("view-" + v).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+    const navBtn = document.getElementById("nav-" + v);
+    if (navBtn) navBtn.classList.add("active");
+    const titles = { home: "MultiClaude", accounts: "Hesaplar", stats: "Durum & İndirilenler", settings: "Ayarlar" };
+    document.getElementById("topTitle").textContent = titles[v] || "MultiClaude";
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  window.toggleSearch = function(){
+    const w = document.getElementById("searchWrap");
+    w.classList.toggle("open");
+    if (w.classList.contains("open")) {
+      document.getElementById("searchInput").focus();
+    } else {
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      render();
+    }
+  };
+  window.onSearch = function(val){ searchQuery = val || ""; render(); };
+  window.openSlot = openSlot;
+
+  window.addAccount = function(){
+    if ((state.slots || []).length >= 12) return toast("En fazla 12 hesap eklenebilir");
+    if (NA && NA.addSlot) { NA.addSlot(); toast("Yeni hesap eklendi"); }
+    else {
+      const id = (state.slots.length || 0) + 1;
+      state.slots.push({ id, code: "H"+id, name: "Hesap " + id, tag: "Aktif yedek hesap", color: "#34D399", resetAt: 0, needsAuth: false });
+      toast("Yeni hesap eklendi");
+      render();
+    }
+  };
+
+  window.removeLastAccount = function(){
+    if ((state.slots || []).length <= 1) return toast("En az 1 hesap kalmalı");
+    if (NA && NA.removeLastSlot) NA.removeLastSlot();
+    else { state.slots.pop(); render(); }
+  };
+
+  window.scanNow = function(){
+    if (NA && NA.scanNow) { NA.scanNow(); toast("Limitler taranıyor…"); }
+    else toast("Önizleme modunda tarama simüle edildi");
+  };
+
+  window.toggleSetting = function(key){
+    const next = !state[key];
+    state[key] = next;
+    if (NA) {
+      if (key === "autoRam" && NA.setAutoRam) NA.setAutoRam(next);
+      if (key === "autoResume" && NA.setAutoResume) NA.setAutoResume(next);
+      if (key === "appLock" && NA.setAppLock) NA.setAppLock(next);
+      if (key === "renameBeforeDl" && NA.setRenameBeforeDownload) NA.setRenameBeforeDownload(next);
+      if (key === "autoOpenDl" && NA.setAutoOpenDownload) NA.setAutoOpenDownload(next);
+      if (key === "autoShareDl" && NA.setAutoShareDownload) NA.setAutoShareDownload(next);
+    }
+    renderSettings();
+  };
+
+  window.openSlotModal = function(id){
+    const s = state.slots.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById("modalSheet").innerHTML = `
+      <h3>${esc(s.name)}</h3>
+      <div class="field"><label>Hesap adı</label><input id="edName" value="${esc(s.name)}"></div>
+      <div class="field"><label>Alt bilgi / etiket</label><input id="edTag" value="${esc(s.tag || "")}"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="saveSlotMeta(${s.id})">Kaydet</button>
+        <button class="btn" onclick="setManualTimer(${s.id},30)">+30 dk</button>
+        <button class="btn" onclick="setManualTimer(${s.id},60)">+1 sa</button>
+        <button class="btn" onclick="setManualTimer(${s.id},180)">+3 sa</button>
+        <button class="btn" onclick="setManualTimer(${s.id},0)">Sayacı Sıfırla</button>
+        <button class="btn danger" onclick="clearSlotSession(${s.id})">Çerezleri Temizle</button>
+      </div>
+    `;
+    document.getElementById("modalBackdrop").classList.add("open");
+  };
+
+  window.saveSlotMeta = function(id){
+    const name = document.getElementById("edName").value.trim() || ("Hesap " + id);
+    const tag = document.getElementById("edTag").value.trim() || "Genel";
+    if (NA && NA.updateSlotMeta) NA.updateSlotMeta(id, name, tag);
+    else {
+      const s = state.slots.find(x => x.id === id);
+      if (s) { s.name = name; s.tag = tag; }
+    }
+    closeModal(); toast("Hesap güncellendi"); render();
+  };
+
+  window.setManualTimer = function(id, mins){
+    const epoch = mins > 0 ? (Date.now() + mins * 60000) : 0;
+    if (NA && NA.setTimer) NA.setTimer(id, epoch);
+    else {
+      const s = state.slots.find(x => x.id === id);
+      if (s) { s.resetAt = epoch; s.resetStartAt = Date.now(); }
+    }
+    closeModal(); toast(mins > 0 ? ("+" + mins + " dk sayaç kuruldu") : "Sayaç sıfırlandı"); render();
+  };
+
+  window.clearSlotSession = function(id){
+    if (NA && NA.clearSlot) NA.clearSlot(id);
+    closeModal(); toast("Oturum verisi temizlendi");
+  };
+
+  window.exportBackup = function(){
+    const json = (NA && NA.getBackupJson) ? NA.getBackupJson() : JSON.stringify(state, null, 2);
+    if (NA && NA.copy) NA.copy(json);
+    else if (navigator.clipboard) navigator.clipboard.writeText(json).catch(()=>{});
+    toast("Yedek panoya kopyalandı");
+  };
+
+  window.openRestoreModal = function(){
+    document.getElementById("modalSheet").innerHTML = `
+      <h3>Yedek Geri Yükle</h3>
+      <div class="field"><label>Yedek JSON</label><textarea id="backupJson" rows="6" placeholder='{"format":"multiclaude-backup",...}'></textarea></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="doRestore()">Geri Yükle</button>
+        <button class="btn" onclick="closeModal()">İptal</button>
+      </div>
+    `;
+    document.getElementById("modalBackdrop").classList.add("open");
+  };
+
+  window.doRestore = function(){
+    const raw = document.getElementById("backupJson").value.trim();
+    if (!raw) return toast("JSON boş olamaz");
+    if (NA && NA.restoreBackup) {
+      const ok = NA.restoreBackup(raw);
+      toast(ok ? "Yedek geri yüklendi" : "Geçersiz yedek JSON");
+      if (ok) closeModal();
+    } else {
+      toast("Geri yükleme sadece Android cihazda çalışır");
+    }
+  };
+
+  window.checkForUpdate = function(){
+    if (NA && NA.checkForUpdate) NA.checkForUpdate();
+    else toast("Güncelleme kontrolü sadece Android cihazda çalışır");
+  };
+  window.openWebViewPlayStore = function(){
+    if (NA && NA.openWebViewPlayStore) NA.openWebViewPlayStore();
+  };
+  window.openDownloadsFolder = function(){ if (NA && NA.openDownloadsFolder) NA.openDownloadsFolder(); };
+  window.openDl = function(uri, mime){ if (NA && NA.openDownload) NA.openDownload(uri, mime); };
+  window.retryDl = function(id, url, name, mime){ if (NA && NA.retryDownload) NA.retryDownload(id, url, name, mime); };
+  window.clearDownloads = function(){ if (NA && NA.clearDownloads) NA.clearDownloads(); renderStats(); };
+
+  window.closeModal = function(){ document.getElementById("modalBackdrop").classList.remove("open"); };
+
+  window.onNativeState = function(json){
+    try {
+      const parsed = typeof json === "string" ? JSON.parse(json) : json;
+      if (parsed && Array.isArray(parsed.slots)) { state = parsed; render(); }
+    } catch(e){}
+  };
+  window.onNativeDownloadsChanged = function(){ if (currentView === "stats") renderStats(); };
+
+  render();
+  setInterval(() => {
+    if (currentView === "home" || currentView === "accounts") render();
+  }, 30000);
+})();
+</script>
+</body>
+</html>
